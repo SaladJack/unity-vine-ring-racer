@@ -35,7 +35,8 @@ namespace AeroplaneChess.Unity
             _onClick = onClick;
 
             _rect = GetComponent<RectTransform>();
-            _rect.sizeDelta = new Vector2(54f, 54f);
+            float hitSize = Application.isMobilePlatform ? 66f : 54f;
+            _rect.sizeDelta = new Vector2(hitSize, hitSize);
 
             // Click target
             var hitImg = gameObject.AddComponent<Image>();
