@@ -2,6 +2,7 @@ using System;
 using RingRace.Core;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
@@ -10,8 +11,12 @@ namespace RingRace.Unity
     public sealed class RingRaceHUD : MonoBehaviour
     {
         public Canvas Canvas { get; private set; }
+        public MobileDrivingInputState TouchInput { get; } = new MobileDrivingInputState();
+        public bool TouchControlsVisible { get; private set; }
         public event Action OnRestartRequested;
         public event Action OnAutopilotToggleRequested;
+        public event Action OnResetRequested;
+        public event Action OnSwitchSceneRequested;
 
         private bool _autopilotEnabled = true;
         private Text _autopilotButtonText;
@@ -23,7 +28,10 @@ namespace RingRace.Unity
         private Image _autopilotButtonImage;
         private GameObject _autopilotBadge;
         private Text _autopilotBadgeText;
+        private GameObject _controlsHintPanel;
         private Text _controlsHintText;
+        private RectTransform _speedPanelRect;
+        private RingRaceTouchControls _touchControls;
 
         private Font _regularFont;
         private Font _boldFont;
@@ -95,8 +103,18 @@ namespace RingRace.Unity
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
 
+            // Safe-area container keeps HUD & touch controls clear of Dynamic Island and Home Indicator
+            var safeObj = new GameObject("SafeAreaRoot", typeof(RectTransform), typeof(SafeAreaFitter));
+            safeObj.transform.SetParent(canvasObj.transform, false);
+            var safeRt = safeObj.GetComponent<RectTransform>();
+            safeRt.anchorMin = Vector2.zero;
+            safeRt.anchorMax = Vector2.one;
+            safeRt.offsetMin = Vector2.zero;
+            safeRt.offsetMax = Vector2.zero;
+            Transform uiRoot = safeObj.transform;
+
             // Top-Left Telemetry Card (Lap / Rank / Timer)
-            var topLeft = CreatePanel(canvasObj.transform, "TopLeftPanel",
+            var topLeft = CreatePanel(uiRoot, "TopLeftPanel",
                 new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(36f, -32f), new Vector2(430f, 198f),
                 new Color(0.04f, 0.08f, 0.14f, 0.78f));
@@ -111,7 +129,7 @@ namespace RingRace.Unity
                 new Vector2(22f, -134f), new Vector2(386f, 38f), TextAnchor.MiddleLeft);
 
             // Top-Right Anti-Gravity Indicator Card
-            var topRight = CreatePanel(canvasObj.transform, "TopRightPanel",
+            var topRight = CreatePanel(uiRoot, "TopRightPanel",
                 new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
                 new Vector2(-36f, -32f), new Vector2(430f, 108f),
                 new Color(0.04f, 0.08f, 0.14f, 0.78f));
@@ -121,11 +139,12 @@ namespace RingRace.Unity
             _gravityBadgeText = CreateText(topRight.transform, "GravityBadge", "反重力：离心向外 · 0°", 26, true, new Color(0.28f, 0.94f, 1.0f),
                 new Vector2(20f, -52f), new Vector2(390f, 40f), TextAnchor.MiddleRight);
 
-            // Bottom-Right Speedometer & Nitro Gauge
-            var botRight = CreatePanel(canvasObj.transform, "BottomRightPanel",
+            // Bottom-Right Speedometer & Nitro Gauge (repositioned to Top-Right below gravity card on touch screens)
+            var botRight = CreatePanel(uiRoot, "BottomRightPanel",
                 new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
                 new Vector2(-36f, 36f), new Vector2(380f, 178f),
                 new Color(0.04f, 0.08f, 0.14f, 0.80f));
+            _speedPanelRect = botRight.GetComponent<RectTransform>();
 
             _speedText = CreateText(botRight.transform, "SpeedText", "0 km/h", 56, true, Color.white,
                 new Vector2(20f, -14f), new Vector2(340f, 74f), TextAnchor.MiddleRight);
@@ -150,19 +169,19 @@ namespace RingRace.Unity
             _nitroFillImage = fillObj.GetComponent<Image>();
             _nitroFillImage.color = new Color(0.18f, 0.96f, 1.0f, 1f);
 
-            // Bottom-Center Controls Hint
-            var hintPanel = CreatePanel(canvasObj.transform, "ControlsHintPanel",
+            // Bottom-Center Controls Hint (desktop only; hidden when mobile touch pedals are active)
+            _controlsHintPanel = CreatePanel(uiRoot, "ControlsHintPanel",
                 new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
                 new Vector2(0f, 28f), new Vector2(900f, 52f),
                 new Color(0.04f, 0.08f, 0.14f, 0.68f));
 
-            _controlsHintText = CreateText(hintPanel.transform, "ControlsHintText",
+            _controlsHintText = CreateText(_controlsHintPanel.transform, "ControlsHintText",
                 "WASD / 方向键 驾驶 · Space / Shift 氮气加速 · R 复位赛道 · T 切换 AI 托管",
                 22, false, new Color(0.86f, 0.93f, 0.98f),
                 new Vector2(16f, -8f), new Vector2(868f, 36f), TextAnchor.MiddleCenter);
 
             // Top-Center AI Autopilot toggle button + status badge
-            var autoBtnObj = CreatePanel(canvasObj.transform, "AutopilotToggleButton",
+            var autoBtnObj = CreatePanel(uiRoot, "AutopilotToggleButton",
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -32f), new Vector2(300f, 72f),
                 new Color(0.12f, 0.78f, 0.66f, 0.96f));
@@ -172,7 +191,17 @@ namespace RingRace.Unity
             _autopilotButtonText = CreateText(autoBtnObj.transform, "AutopilotButtonLabel", "AI 托管：开", 32, true, new Color(0.02f, 0.08f, 0.10f),
                 new Vector2(0f, -12f), new Vector2(300f, 48f), TextAnchor.MiddleCenter);
 
-            _autopilotBadge = CreatePanel(canvasObj.transform, "AutopilotStatusBadge",
+            // Scene switch button (to 2D Aeroplane Chess) beside Autopilot toggle
+            var switchBtnObj = CreatePanel(uiRoot, "SwitchToChessButton",
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(235f, -32f), new Vector2(146f, 72f),
+                new Color(0.18f, 0.28f, 0.44f, 0.92f));
+            var switchBtn = switchBtnObj.AddComponent<Button>();
+            switchBtn.onClick.AddListener(() => OnSwitchSceneRequested?.Invoke());
+            CreateText(switchBtnObj.transform, "SwitchLabel", "切换飞行棋", 24, true, Color.white,
+                new Vector2(0f, -12f), new Vector2(146f, 48f), TextAnchor.MiddleCenter);
+
+            _autopilotBadge = CreatePanel(uiRoot, "AutopilotStatusBadge",
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -114f), new Vector2(440f, 50f),
                 new Color(0.04f, 0.10f, 0.16f, 0.82f));
@@ -180,8 +209,17 @@ namespace RingRace.Unity
             _autopilotBadgeText = CreateText(_autopilotBadge.transform, "AutopilotBadgeText", "AI 托管跑图中 · 按 T 切回手动", 24, true, new Color(0.36f, 1.0f, 0.84f),
                 new Vector2(10f, -8f), new Vector2(420f, 36f), TextAnchor.MiddleCenter);
 
+            // Mobile Multi-Touch Driving Controls
+            var touchObj = new GameObject("RingRaceTouchControls");
+            touchObj.transform.SetParent(uiRoot, false);
+            _touchControls = touchObj.AddComponent<RingRaceTouchControls>();
+            _touchControls.Build(uiRoot, TouchInput, _boldFont, _regularFont);
+            _touchControls.OnResetClicked += () => OnResetRequested?.Invoke();
+
+            SetTouchControlsVisible(ShouldEnableTouchControls());
+
             // Finish Overlay Modal (hidden until race completed)
-            _finishPanel = CreatePanel(canvasObj.transform, "FinishOverlay",
+            _finishPanel = CreatePanel(uiRoot, "FinishOverlay",
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 Vector2.zero, new Vector2(640f, 380f),
                 new Color(0.04f, 0.08f, 0.15f, 0.94f));
@@ -283,6 +321,7 @@ namespace RingRace.Unity
                     if (pctChanged)
                     {
                         _nitroFillRect.anchorMax = new Vector2(Mathf.Clamp01(nitroPct * 0.01f), 1f);
+                        _touchControls?.UpdateNitroAvailability(player.Nitro);
                     }
                 }
             }
@@ -342,6 +381,48 @@ namespace RingRace.Unity
 
         public bool AutopilotBadgeVisible => _autopilotBadge != null && _autopilotBadge.activeSelf;
         public string AutopilotButtonLabel => _autopilotButtonText != null ? _autopilotButtonText.text : string.Empty;
+
+        public static bool ShouldEnableTouchControls()
+        {
+            return Application.isMobilePlatform || Touchscreen.current != null;
+        }
+
+        public void SetTouchControlsVisible(bool visible)
+        {
+            TouchControlsVisible = visible;
+            _touchControls?.SetVisible(visible);
+
+            if (_controlsHintPanel != null)
+            {
+                _controlsHintPanel.SetActive(!visible);
+            }
+
+            // Place the Speedometer / Nitro gauge below Top-Right card on touch screens so it never overlaps the right-thumb pedals
+            if (_speedPanelRect != null)
+            {
+                if (visible)
+                {
+                    _speedPanelRect.anchorMin = new Vector2(1f, 1f);
+                    _speedPanelRect.anchorMax = new Vector2(1f, 1f);
+                    _speedPanelRect.pivot = new Vector2(1f, 1f);
+                    _speedPanelRect.anchoredPosition = new Vector2(-36f, -154f);
+                }
+                else
+                {
+                    _speedPanelRect.anchorMin = new Vector2(1f, 0f);
+                    _speedPanelRect.anchorMax = new Vector2(1f, 0f);
+                    _speedPanelRect.pivot = new Vector2(1f, 0f);
+                    _speedPanelRect.anchoredPosition = new Vector2(-36f, 36f);
+                }
+            }
+
+            if (_autopilotBadgeText != null)
+            {
+                _autopilotBadgeText.text = visible
+                    ? "AI 托管跑图中 · 轻触方向/油门即接管"
+                    : "AI 托管跑图中 · 按 T 切回手动";
+            }
+        }
 
         public void SetAutopilotState(bool enabled)
         {

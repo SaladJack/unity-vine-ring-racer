@@ -6,6 +6,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace AeroplaneChess.Unity
@@ -70,8 +71,16 @@ namespace AeroplaneChess.Unity
         private Text _victoryTitleText;
         private Text _victoryRankingsText;
 
+        private RectTransform _safeAreaRoot;
+        private Rect _lastSafeArea = Rect.zero;
+        private Vector2Int _lastScreenSize = Vector2Int.zero;
+
         private void Awake()
         {
+            if (Application.isMobilePlatform)
+            {
+                Application.targetFrameRate = 60;
+            }
             ProceduralSprites.EnsureInitialized();
             LoadFonts();
             EnsureCameraAndEventSystem();
@@ -81,6 +90,8 @@ namespace AeroplaneChess.Unity
 
         private void Update()
         {
+            ApplySafeAreaIfChanged();
+
             if (_engine == null || _engine.IsGameOver || _isAnimating) return;
 
             // Spacebar shortcut for human player to roll dice
@@ -91,6 +102,19 @@ namespace AeroplaneChess.Unity
             {
                 OnHumanRollClicked();
             }
+        }
+
+        private void ApplySafeAreaIfChanged()
+        {
+            if (_safeAreaRoot == null || Screen.width <= 0 || Screen.height <= 0) return;
+            Rect safe = Screen.safeArea;
+            if (safe == _lastSafeArea && _lastScreenSize.x == Screen.width && _lastScreenSize.y == Screen.height) return;
+            _lastSafeArea = safe;
+            _lastScreenSize = new Vector2Int(Screen.width, Screen.height);
+            _safeAreaRoot.anchorMin = new Vector2(Mathf.Clamp01(safe.x / Screen.width), Mathf.Clamp01(safe.y / Screen.height));
+            _safeAreaRoot.anchorMax = new Vector2(Mathf.Clamp01((safe.x + safe.width) / Screen.width), Mathf.Clamp01((safe.y + safe.height) / Screen.height));
+            _safeAreaRoot.offsetMin = Vector2.zero;
+            _safeAreaRoot.offsetMax = Vector2.zero;
         }
 
         private void LoadFonts()
@@ -144,9 +168,16 @@ namespace AeroplaneChess.Unity
             var bg = CreatePanel(canvasObj.transform, "Background", BgColor, null);
             StretchFull(bg.GetComponent<RectTransform>());
 
+            // Safe-area container (respects Dynamic Island & Home Indicator on iPhone)
+            var safeObj = new GameObject("SafeAreaRoot", typeof(RectTransform));
+            safeObj.transform.SetParent(canvasObj.transform, false);
+            _safeAreaRoot = safeObj.GetComponent<RectTransform>();
+            StretchFull(_safeAreaRoot);
+            ApplySafeAreaIfChanged();
+
             // Main horizontal layout container
             var root = new GameObject("MainLayout", typeof(RectTransform));
-            root.transform.SetParent(canvasObj.transform, false);
+            root.transform.SetParent(_safeAreaRoot, false);
             var rootRect = root.GetComponent<RectTransform>();
             rootRect.anchorMin = new Vector2(0.5f, 0.5f);
             rootRect.anchorMax = new Vector2(0.5f, 0.5f);
@@ -154,7 +185,7 @@ namespace AeroplaneChess.Unity
 
             BuildBoardPanel(root.transform);
             BuildHudPanel(root.transform);
-            BuildVictoryModal(canvasObj.transform);
+            BuildVictoryModal(_safeAreaRoot);
         }
 
         private void BuildBoardPanel(Transform parent)
@@ -383,10 +414,15 @@ namespace AeroplaneChess.Unity
             // Title Header
             var title = CreateText(hud.transform, "Title", "经典飞行棋", _boldFont, 34, Color.white, TextAnchor.MiddleLeft);
             title.verticalOverflow = VerticalWrapMode.Overflow;
-            PlaceTop(title.rectTransform, 28f, y - 4f, 300f, 52f);
+            PlaceTop(title.rectTransform, 28f, y - 4f, 220f, 52f);
 
-            var sub = CreateText(hud.transform, "Subtitle", "单机模式 · 1 玩家 + AI", _regularFont, 18, new Color(0.68f, 0.74f, 0.85f, 1f), TextAnchor.MiddleRight);
-            PlaceTop(sub.rectTransform, 320f, y + 6f, 252f, 34f);
+            var sub = CreateText(hud.transform, "Subtitle", "单机 · 1 玩家 + AI", _regularFont, 16, new Color(0.68f, 0.74f, 0.85f, 1f), TextAnchor.MiddleLeft);
+            PlaceTop(sub.rectTransform, 232f, y + 6f, 175f, 34f);
+
+            var (raceBtn, _, _) = CreateButton(hud.transform, "SwitchToRaceBtn", "反重力赛车", _boldFont, 18,
+                new Color(0.12f, 0.62f, 0.78f, 1f), Color.white);
+            PlaceTop(raceBtn.GetComponent<RectTransform>(), 416f, y + 2f, 156f, 44f);
+            raceBtn.onClick.AddListener(() => SceneManager.LoadScene("AntiGravityRingRace"));
             y -= 58f;
 
             // Mode selector row (2人 / 3人 / 4人 + 重新开始)
@@ -832,7 +868,9 @@ namespace AeroplaneChess.Unity
                 if (_engine.IsGameOver)
                     _promptText.text = $"{_engine.Winner.Value.ToChineseName()} 全部飞机抵达终点！";
                 else if (canHumanRoll)
-                    _promptText.text = "点击“掷骰子”或按空格键掷骰";
+                    _promptText.text = Application.isMobilePlatform
+                        ? "点击“掷骰子”开始"
+                        : "点击“掷骰子”或按空格键掷骰";
                 else if (!cur.IsHuman)
                     _promptText.text = $"{cur.Color.ToChineseName()} AI 行动中...";
             }
