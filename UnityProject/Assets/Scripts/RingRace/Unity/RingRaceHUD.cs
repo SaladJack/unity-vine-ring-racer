@@ -191,15 +191,18 @@ namespace RingRace.Unity
             _autopilotButtonText = CreateText(autoBtnObj.transform, "AutopilotButtonLabel", "AI 托管：开", 32, true, new Color(0.02f, 0.08f, 0.10f),
                 new Vector2(0f, -12f), new Vector2(300f, 48f), TextAnchor.MiddleCenter);
 
-            // Scene switch button (to 2D Aeroplane Chess) beside Autopilot toggle
-            var switchBtnObj = CreatePanel(uiRoot, "SwitchToChessButton",
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(235f, -32f), new Vector2(146f, 72f),
-                new Color(0.18f, 0.28f, 0.44f, 0.92f));
-            var switchBtn = switchBtnObj.AddComponent<Button>();
-            switchBtn.onClick.AddListener(() => OnSwitchSceneRequested?.Invoke());
-            CreateText(switchBtnObj.transform, "SwitchLabel", "切换飞行棋", 24, true, Color.white,
-                new Vector2(0f, -12f), new Vector2(146f, 48f), TextAnchor.MiddleCenter);
+            // Scene switch button (to 2D Aeroplane Chess) shown only when MainGame is included in the build
+            if (Application.CanStreamedLevelBeLoaded("MainGame"))
+            {
+                var switchBtnObj = CreatePanel(uiRoot, "SwitchToChessButton",
+                    new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                    new Vector2(235f, -32f), new Vector2(146f, 72f),
+                    new Color(0.18f, 0.28f, 0.44f, 0.92f));
+                var switchBtn = switchBtnObj.AddComponent<Button>();
+                switchBtn.onClick.AddListener(() => OnSwitchSceneRequested?.Invoke());
+                CreateText(switchBtnObj.transform, "SwitchLabel", "切换飞行棋", 24, true, Color.white,
+                    new Vector2(0f, -12f), new Vector2(146f, 48f), TextAnchor.MiddleCenter);
+            }
 
             _autopilotBadge = CreatePanel(uiRoot, "AutopilotStatusBadge",
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
