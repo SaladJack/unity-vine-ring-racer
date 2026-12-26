@@ -6,6 +6,8 @@
     "AeroplaneChess.Unity",
     "RingRace.Core",
     "RingRace.Unity",
+    "CyberCity.Core",
+    "CyberCity.Unity",
     "Unity.RenderPipelines.Universal.Runtime",
     "Unity.RenderPipelines.Core.Runtime"
   ],

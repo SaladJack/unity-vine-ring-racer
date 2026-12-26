@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: PedestrianVatMat
+  m_Shader: {fileID: 4800000, guid: 90b71260a864231fbaa77b015e4894b0, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 63da0da952775804a8cb35e97d371b3e, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 2800000, guid: a8bc71cf277b0479cbef4f49e7803bcf, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _VatNormTex:
+        m_Texture: {fileID: 2800000, guid: 7f570eec9e2ba73fc803c19bb4f6f06d, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _VatPosTex:
+        m_Texture: {fileID: 2800000, guid: 0b7fd8b12d3e64d36ac26856a626e58c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Metallic: 0.25
+    - _Smoothness: 0.48
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 1.4, g: 1.4, b: 1.4, a: 1}
+    - _EmissiveTint: {r: 0.19999996, g: 0.95, b: 1, a: 1}
+    - _InstanceColor: {r: 0.9, g: 0.9, b: 0.95, a: 1}
+    - _VatBoundsMax: {r: 0.41129348, g: 1.7799845, b: 0.71481395, a: 0}
+    - _VatBoundsMin: {r: -0.41129348, g: -0.031041902, b: -0.5054836, a: 0}
+    - _VatClipParams: {r: 0, g: 30, b: 0, a: 1}
+    - _VatTexSize: {r: 390, g: 84, b: 0.0025641026, a: 0.011904762}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

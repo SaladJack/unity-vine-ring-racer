@@ -5,7 +5,12 @@
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner",
     "AeroplaneChess.Core",
-    "RingRace.Core"
+    "RingRace.Core",
+    "CyberCity.Core",
+    "CyberCity.Unity",
+    "Unity.Entities",
+    "Unity.Mathematics",
+    "Unity.Collections"
   ],
   "includePlatforms": [
     "Editor"

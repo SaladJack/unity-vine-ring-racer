@@ -1,0 +1,50 @@
+{
+  "sourceBlendPath": "/workspace/blender-assets/CyberPedestrian.blend",
+  "sourceFbxPath": "Assets/Models/CyberCity/CyberPedestrian.fbx",
+  "vatMeshFbxPath": "Assets/Models/CyberCity/CyberPedestrian_VAT.fbx",
+  "rigName": "CyberPedestrianRig",
+  "meshName": "CyberPedestrianMesh",
+  "vertexCount": 390,
+  "textureWidth": 390,
+  "textureHeight": 84,
+  "boundsMin": [
+    -0.41129347681999207,
+    -0.03104190155863762,
+    -0.5054836273193359
+  ],
+  "boundsMax": [
+    0.41129347681999207,
+    1.779984474182129,
+    0.7148139476776123
+  ],
+  "fps": 30,
+  "totalFrames": 84,
+  "positionTexturePath": "Assets/VAT/Pedestrians/Pedestrian_VAT_Pos.exr",
+  "normalTexturePath": "Assets/VAT/Pedestrians/Pedestrian_VAT_Norm.exr",
+  "clips": [
+    {
+      "clipName": "Idle",
+      "sourceActionName": "Idle",
+      "startFrame": 0,
+      "endFrame": 29,
+      "frameCount": 30,
+      "looping": true
+    },
+    {
+      "clipName": "Walk",
+      "sourceActionName": "Walk",
+      "startFrame": 30,
+      "endFrame": 59,
+      "frameCount": 30,
+      "looping": true
+    },
+    {
+      "clipName": "Run",
+      "sourceActionName": "Run",
+      "startFrame": 60,
+      "endFrame": 83,
+      "frameCount": 24,
+      "looping": true
+    }
+  ]
+}

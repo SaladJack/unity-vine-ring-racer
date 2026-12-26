@@ -165,22 +165,35 @@ namespace RingRace.Core
             return null;
         }
 
+        private static int CompareRankings(RacerProgress a, RacerProgress b)
+        {
+            if (a.IsFinished && b.IsFinished)
+            {
+                return a.FinishTime.CompareTo(b.FinishTime);
+            }
+            if (a.IsFinished != b.IsFinished)
+            {
+                return a.IsFinished ? -1 : 1;
+            }
+            return b.TotalProgress.CompareTo(a.TotalProgress);
+        }
+
         private void UpdateRankings()
         {
-            _sorted.Sort((a, b) =>
+            int count = _sorted.Count;
+            for (int i = 1; i < count; i++)
             {
-                if (a.IsFinished && b.IsFinished)
+                RacerProgress key = _sorted[i];
+                int j = i - 1;
+                while (j >= 0 && CompareRankings(_sorted[j], key) > 0)
                 {
-                    return a.FinishTime.CompareTo(b.FinishTime);
+                    _sorted[j + 1] = _sorted[j];
+                    j--;
                 }
-                if (a.IsFinished != b.IsFinished)
-                {
-                    return a.IsFinished ? -1 : 1;
-                }
-                return b.TotalProgress.CompareTo(a.TotalProgress);
-            });
+                _sorted[j + 1] = key;
+            }
 
-            for (int i = 0; i < _sorted.Count; i++)
+            for (int i = 0; i < count; i++)
             {
                 _sorted[i].Rank = i + 1;
             }

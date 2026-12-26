@@ -42,8 +42,39 @@ namespace RingRace.Unity
         private Text _finishTitleText;
         private Text _finishDetailText;
 
+        // Cached telemetry state to avoid per-frame string allocations & Canvas rebuilds
+        private int _lastLap = -1;
+        private int _lastTotalLaps = -1;
+        private int _lastRank = -1;
+        private int _lastRacerCount = -1;
+        private int _lastHudTick = -1;
+        private int _lastBestLapTick = int.MinValue;
+        private int _lastRingDeg = -1;
+        private bool _lastInverted;
+        private int _lastKmh = -1;
+        private bool _lastBoostingSpeed;
+        private int _lastNitroPct = -1;
+        private int _lastBoostMode = -1;
+
+        private void ResetTelemetryCache()
+        {
+            _lastLap = -1;
+            _lastTotalLaps = -1;
+            _lastRank = -1;
+            _lastRacerCount = -1;
+            _lastHudTick = -1;
+            _lastBestLapTick = int.MinValue;
+            _lastRingDeg = -1;
+            _lastInverted = false;
+            _lastKmh = -1;
+            _lastBoostingSpeed = false;
+            _lastNitroPct = -1;
+            _lastBoostMode = -1;
+        }
+
         public void BuildUI()
         {
+            ResetTelemetryCache();
             _regularFont = Resources.Load<Font>("Fonts/NotoSansCJKsc-Regular") ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             _boldFont = Resources.Load<Font>("Fonts/NotoSansCJKsc-Bold") ?? _regularFont;
 
@@ -176,32 +207,85 @@ namespace RingRace.Unity
         {
             if (player == null || progress == null || tracker == null) return;
 
-            _lapText.text = $"第 {progress.CurrentLap} / {progress.TotalLaps} 圈";
-            _rankText.text = $"第 {progress.Rank} / {tracker.Racers.Count} 名";
-            _timeText.text = $"用时  {FormatTime(tracker.RaceTime)}";
-            _bestLapText.text = float.IsInfinity(progress.BestLapTime)
-                ? "最佳圈速  --:--.--"
-                : $"最佳圈速  {FormatTime(progress.BestLapTime)}";
+            int lap = progress.CurrentLap;
+            int totalLaps = progress.TotalLaps;
+            if (lap != _lastLap || totalLaps != _lastTotalLaps)
+            {
+                _lastLap = lap;
+                _lastTotalLaps = totalLaps;
+                _lapText.text = $"第 {lap} / {totalLaps} 圈";
+            }
 
-            float ringDeg = Mathf.Repeat(player.CurrentT * 360f, 360f);
-            bool inverted = ringDeg > 110f && ringDeg < 250f;
-            _gravityBadgeText.text = inverted
-                ? $"反重力：离心向外 · 倒悬 {Mathf.RoundToInt(ringDeg)}°"
-                : $"反重力：离心向外 · {Mathf.RoundToInt(ringDeg)}°";
+            int rank = progress.Rank;
+            int racerCount = tracker.Racers.Count;
+            if (rank != _lastRank || racerCount != _lastRacerCount)
+            {
+                _lastRank = rank;
+                _lastRacerCount = racerCount;
+                _rankText.text = $"第 {rank} / {racerCount} 名";
+            }
 
-            int kmh = Mathf.RoundToInt(player.SpeedKmh);
-            _speedText.text = $"{kmh} km/h";
-            _speedText.color = player.IsBoosting ? new Color(1.0f, 0.90f, 0.32f) : Color.white;
+            int bestLapTick = float.IsInfinity(progress.BestLapTime) ? -1 : Mathf.FloorToInt(progress.BestLapTime * 100f);
+            if (bestLapTick != _lastBestLapTick)
+            {
+                _lastBestLapTick = bestLapTick;
+                _bestLapText.text = bestLapTick < 0
+                    ? "最佳圈速  --:--.--"
+                    : $"最佳圈速  {FormatTime(progress.BestLapTime)}";
+            }
 
-            int nitroPct = Mathf.RoundToInt(player.Nitro);
-            _boostStatusText.text = player.BoostPadTimer > 0f
-                ? $"加速带推进！  {nitroPct}%"
-                : (player.IsBoosting ? $"氮气爆发中  {nitroPct}%" : $"氮气推进  {nitroPct}%");
+            bool isBoosting = player.IsBoosting;
+            if (isBoosting != _lastBoostingSpeed)
+            {
+                _lastBoostingSpeed = isBoosting;
+                _speedText.color = isBoosting ? new Color(1.0f, 0.90f, 0.32f) : Color.white;
+                _nitroFillImage.color = isBoosting
+                    ? new Color(1.0f, 0.86f, 0.25f, 1f)
+                    : new Color(0.18f, 0.96f, 1.0f, 1f);
+            }
 
-            _nitroFillRect.anchorMax = new Vector2(Mathf.Clamp01(player.Nitro / 100f), 1f);
-            _nitroFillImage.color = player.IsBoosting
-                ? new Color(1.0f, 0.86f, 0.25f, 1f)
-                : new Color(0.18f, 0.96f, 1.0f, 1f);
+            // Throttle continuous numeric text/bar updates to 10 Hz to avoid per-frame Canvas rebuilds
+            int hudTick = Mathf.FloorToInt(tracker.RaceTime * 10f);
+            if (hudTick != _lastHudTick || _lastHudTick < 0)
+            {
+                _lastHudTick = hudTick;
+                _timeText.text = $"用时  {FormatTime(tracker.RaceTime)}";
+
+                float ringDegF = Mathf.Repeat(player.CurrentT * 360f, 360f);
+                int ringDeg = Mathf.RoundToInt(ringDegF);
+                bool inverted = ringDegF > 110f && ringDegF < 250f;
+                if (ringDeg != _lastRingDeg || inverted != _lastInverted)
+                {
+                    _lastRingDeg = ringDeg;
+                    _lastInverted = inverted;
+                    _gravityBadgeText.text = inverted
+                        ? $"反重力：离心向外 · 倒悬 {ringDeg}°"
+                        : $"反重力：离心向外 · {ringDeg}°";
+                }
+
+                int kmh = Mathf.RoundToInt(player.SpeedKmh);
+                if (kmh != _lastKmh)
+                {
+                    _lastKmh = kmh;
+                    _speedText.text = $"{kmh} km/h";
+                }
+
+                int nitroPct = Mathf.RoundToInt(player.Nitro);
+                int boostMode = player.BoostPadTimer > 0f ? 2 : (isBoosting ? 1 : 0);
+                if (nitroPct != _lastNitroPct || boostMode != _lastBoostMode)
+                {
+                    bool pctChanged = nitroPct != _lastNitroPct;
+                    _lastNitroPct = nitroPct;
+                    _lastBoostMode = boostMode;
+                    _boostStatusText.text = boostMode == 2
+                        ? $"加速带推进！  {nitroPct}%"
+                        : (boostMode == 1 ? $"氮气爆发中  {nitroPct}%" : $"氮气推进  {nitroPct}%");
+                    if (pctChanged)
+                    {
+                        _nitroFillRect.anchorMax = new Vector2(Mathf.Clamp01(nitroPct * 0.01f), 1f);
+                    }
+                }
+            }
 
             if (_routeBadgeText != null)
             {
@@ -288,6 +372,7 @@ namespace RingRace.Unity
         public void HideFinishOverlay()
         {
             if (_finishPanel != null) _finishPanel.SetActive(false);
+            ResetTelemetryCache();
         }
 
         private static string FormatTime(float sec)

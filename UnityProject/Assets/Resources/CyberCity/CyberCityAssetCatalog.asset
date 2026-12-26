@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba7eb171ed926bb67ac798eb01e47e5c, type: 3}
+  m_Name: CyberCityAssetCatalog
+  m_EditorClassIdentifier: CyberCity.Unity::CyberCity.Unity.CyberCityAssetCatalog
+  CityEnvironmentPrefab: {fileID: 2731785048864948437, guid: c9cfbe873fc8ef2c9be6dc8966147679, type: 3}
+  VehicleLod0Meshes:
+  - {fileID: 4300000, guid: e61506dfcce3d47408d8b592ab62f62a, type: 2}
+  - {fileID: 4300000, guid: db0d4fdb610062cab89d3505b61e1972, type: 2}
+  - {fileID: 4300000, guid: 6c88da6b55950d8759647680019f1a59, type: 2}
+  - {fileID: 4300000, guid: dc4b545c50e7cdd38a406a887d043767, type: 2}
+  VehicleLod1Meshes:
+  - {fileID: 4300000, guid: 7e6dc062d3e096276ae8ac613f3d409b, type: 2}
+  - {fileID: 4300000, guid: 3e6a494958ee6f3ca93682f30d2c44b7, type: 2}
+  - {fileID: 4300000, guid: 2caf944b6f1e1e2f9a9f16c3c1c1de42, type: 2}
+  - {fileID: 4300000, guid: 0085974505f223b1688a05b89a323c64, type: 2}
+  VehicleBodyMaterials:
+  - {fileID: 2100000, guid: 202321f6f5ac91df1b35bc9b26f66d20, type: 2}
+  - {fileID: 2100000, guid: 202321f6f5ac91df1b35bc9b26f66d20, type: 2}
+  - {fileID: 2100000, guid: 202321f6f5ac91df1b35bc9b26f66d20, type: 2}
+  - {fileID: 2100000, guid: 202321f6f5ac91df1b35bc9b26f66d20, type: 2}
+  VehicleTrimMaterial: {fileID: 2100000, guid: 9dbabba202d59fc75a01df12cd5aad51, type: 2}
+  VehicleHeadlightMaterial: {fileID: 2100000, guid: 7828a94ecdd43b31cb98fee5582be12a, type: 2}
+  VehicleTaillightMaterial: {fileID: 2100000, guid: 954507ff913ad9eb6b69728a19b9133e, type: 2}
+  PedestrianVatMesh: {fileID: -7218742656252094535, guid: b05b55500ca17bc499c954bb7940119c, type: 3}
+  PedestrianVatMaterial: {fileID: 2100000, guid: f7a09c214001e115b86b6204d15fd004, type: 2}
+  PedestrianVatConfig: {fileID: 11400000, guid: 1feaafce9af30940a90357cdc95165f8, type: 2}
+  TrafficLampMesh: {fileID: 4300000, guid: 02432cb0fcbc0d58dbb2ac327a077fc1, type: 2}
+  SignalRedMat: {fileID: 2100000, guid: d2d57481fe62cac1fab4242f0ba655ed, type: 2}
+  SignalYellowMat: {fileID: 2100000, guid: 26ab07ab3bbc45bca9c1a930822dbe3f, type: 2}
+  SignalGreenMat: {fileID: 2100000, guid: a1dbea6199731d6a88edff060f50899f, type: 2}
+  CrosswalkWalkMat: {fileID: 2100000, guid: 2c0c334cde5fd7c69a2e775d846a1bd1, type: 2}
+  CrosswalkStopMat: {fileID: 2100000, guid: 30d26c76608f1c18b99fe58d8e75b8b4, type: 2}
+  GpuCullCompute: {fileID: 7200000, guid: 7017cfa6bea46c734acd50a110fa4e22, type: 3}
+  GpuInstancedShader: {fileID: 4800000, guid: 316991ba9800d8ea089095a9de122cd9, type: 3}

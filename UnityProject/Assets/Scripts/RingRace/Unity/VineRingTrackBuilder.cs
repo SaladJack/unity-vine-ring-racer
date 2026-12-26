@@ -29,6 +29,7 @@ namespace RingRace.Unity
     {
         public readonly List<BoostPadInfo> BoostPads = new List<BoostPadInfo>();
         public Transform CenterCoreTransform { get; private set; }
+        public Collider RoadDeckCollider { get; private set; }
 
         private static readonly (float t, float lat)[] MainBoostPads =
         {
@@ -78,6 +79,7 @@ namespace RingRace.Unity
                 var mc = t.GetComponent<MeshCollider>();
                 if (mc == null) mc = t.gameObject.AddComponent<MeshCollider>();
                 if (mf != null && mc.sharedMesh == null) mc.sharedMesh = mf.sharedMesh;
+                if (meshName == "RoadDeck") RoadDeckCollider = mc;
             }
 
             // Configure Guardrails collider on WallLayer (Layer 10) for smooth physical wall bounce/slide

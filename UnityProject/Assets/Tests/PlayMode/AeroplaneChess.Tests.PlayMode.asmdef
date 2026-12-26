@@ -8,6 +8,9 @@
     "AeroplaneChess.Unity",
     "RingRace.Core",
     "RingRace.Unity",
+    "CyberCity.Core",
+    "CyberCity.Unity",
+    "Unity.Entities",
     "Unity.RenderPipelines.Universal.Runtime"
   ],
   "includePlatforms": [],

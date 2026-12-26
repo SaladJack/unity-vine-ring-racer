@@ -18,8 +18,11 @@ namespace RingRace.Unity
         private VineRingTrackBuilder _trackBuilder;
         private GameObject _worldRoot;
         private readonly List<AntiGravityRacer> _racers = new List<AntiGravityRacer>();
+        private readonly List<RacerProgress> _racerProgresses = new List<RacerProgress>();
         private readonly List<AntiGravityAI> _ais = new List<AntiGravityAI>();
+        private readonly List<RacerProgress> _aiProgresses = new List<RacerProgress>();
         private AntiGravityAI _playerAutopilotDriver;
+        private RacerProgress _playerProgress;
         private bool _isBootstrapped;
 
         /// <summary>AI autopilot ("AI 自动托管跑图") driving the player car. ON by default.</summary>
@@ -66,8 +69,11 @@ namespace RingRace.Unity
                 if (_racers[i] != null) Destroy(_racers[i].gameObject);
             }
             _racers.Clear();
+            _racerProgresses.Clear();
             _ais.Clear();
+            _aiProgresses.Clear();
             _playerAutopilotDriver = null;
+            _playerProgress = null;
 
             Hud?.HideFinishOverlay();
             SpawnRacers();
@@ -104,8 +110,7 @@ namespace RingRace.Unity
                 PlayerRacer.UseExternalControl = Autopilot.Enabled;
                 if (Autopilot.Enabled && _playerAutopilotDriver != null)
                 {
-                    var pProg = Tracker.FindRacer(PlayerRacer.RacerId);
-                    int lap = pProg != null ? pProg.CompletedLaps + 1 : 1;
+                    int lap = _playerProgress != null ? _playerProgress.CompletedLaps + 1 : 1;
                     _playerAutopilotDriver.StepAI(dt, lap, isPlayerAutopilot: true);
                 }
             }
@@ -113,8 +118,7 @@ namespace RingRace.Unity
             for (int i = 0; i < _ais.Count; i++)
             {
                 var ai = _ais[i];
-                var r = ai.GetComponent<AntiGravityRacer>();
-                var prog = r != null ? Tracker.FindRacer(r.RacerId) : null;
+                var prog = i < _aiProgresses.Count ? _aiProgresses[i] : null;
                 ai.StepAI(dt, prog != null ? prog.CompletedLaps + 1 : 1, isPlayerAutopilot: false);
             }
 
@@ -161,7 +165,7 @@ namespace RingRace.Unity
             if (Hud != null && PlayerRacer != null)
             {
                 ForkBranch approachingFork = Graph?.GetApproachingFork(PlayerRacer.CurrentT);
-                Hud.UpdateTelemetry(PlayerRacer, Tracker.FindRacer(PlayerRacer.RacerId), Tracker, approachingFork);
+                Hud.UpdateTelemetry(PlayerRacer, _playerProgress, Tracker, approachingFork);
             }
         }
 
@@ -177,8 +181,9 @@ namespace RingRace.Unity
                 glowColor: new Color(1.0f, 0.34f, 0.12f),
                 speedMult: 1.02f);
 
+            _playerProgress = _racerProgresses[0];
             _playerAutopilotDriver = PlayerRacer.gameObject.AddComponent<AntiGravityAI>();
-            _playerAutopilotDriver.Initialize(PlayerRacer, Graph, _trackBuilder.BoostPads, 0f, 0.4f, true, true);
+            _playerAutopilotDriver.Initialize(PlayerRacer, Graph, _trackBuilder.BoostPads, 0f, 0.4f, true, true, _racers);
             PlayerRacer.UseExternalControl = Autopilot.Enabled;
 
             // 3 AI Rivals splitting across Main & Shortcut routes!
@@ -193,8 +198,9 @@ namespace RingRace.Unity
             {
                 var aiRacer = CreateRacer(cfg.id, cfg.name, false, cfg.t, cfg.lat, cfg.primary, cfg.glow, cfg.mult);
                 var ai = aiRacer.gameObject.AddComponent<AntiGravityAI>();
-                ai.Initialize(aiRacer, Graph, _trackBuilder.BoostPads, cfg.lat * 0.6f, cfg.phase, cfg.sc0, cfg.sc1);
+                ai.Initialize(aiRacer, Graph, _trackBuilder.BoostPads, cfg.lat * 0.6f, cfg.phase, cfg.sc0, cfg.sc1, _racers);
                 _ais.Add(ai);
+                _aiProgresses.Add(_racerProgresses[_racerProgresses.Count - 1]);
             }
 
             Hud?.SetAutopilotState(Autopilot.Enabled);
@@ -207,7 +213,7 @@ namespace RingRace.Unity
 
             if (Hud != null && PlayerRacer != null)
             {
-                Hud.UpdateTelemetry(PlayerRacer, Tracker.FindRacer(PlayerRacer.RacerId), Tracker, null);
+                Hud.UpdateTelemetry(PlayerRacer, _playerProgress, Tracker, null);
             }
         }
 
@@ -219,8 +225,10 @@ namespace RingRace.Unity
             var go = new GameObject($"Racer_{id}_{displayName}");
             var racer = go.AddComponent<AntiGravityRacer>();
             racer.Initialize(id, displayName, isPlayer, Spline, Graph, _trackBuilder.BoostPads, startT, startLat, primaryColor, glowColor, speedMult);
+            racer.SetRoadDeckCollider(_trackBuilder.RoadDeckCollider);
             _racers.Add(racer);
-            Tracker.RegisterRacer(id, displayName, isPlayer, startT);
+            var prog = Tracker.RegisterRacer(id, displayName, isPlayer, startT);
+            _racerProgresses.Add(prog);
             return racer;
         }
 
@@ -237,9 +245,9 @@ namespace RingRace.Unity
             cam.orthographic = false;
             cam.fieldOfView = 65f;
             cam.nearClipPlane = 0.3f;
-            cam.farClipPlane = 1500f;
+            cam.farClipPlane = 2400f;
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.020f, 0.032f, 0.075f, 1f);
+            cam.backgroundColor = new Color(0.024f, 0.036f, 0.088f, 1f);
 
             var urpCamData = cam.GetComponent<UniversalAdditionalCameraData>();
             if (urpCamData == null) urpCamData = cam.gameObject.AddComponent<UniversalAdditionalCameraData>();

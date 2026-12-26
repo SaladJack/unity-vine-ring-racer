@@ -1,0 +1,99 @@
+#pragma kernel CSClearArgs
+#pragma kernel CSCullInstances
+#pragma kernel CSCullPedestrians
+
+struct GpuInstanceData
+{
+    float4x4 ObjectToWorld;
+    float4 ColorTint;
+    float4 BoundsSphere; // xyz = world center, w = radius
+};
+
+struct GpuPedestrianInstance
+{
+    float4x4 ObjectToWorld;
+    float4 VatClipParams;
+    float4 ColorTint;
+    float4 EmissiveTint;
+    float4 BoundsSphere; // xyz = world center, w = radius
+};
+
+RWStructuredBuffer<uint> _ArgsBuffer;
+RWStructuredBuffer<uint> _VisibleIndices;
+
+StructuredBuffer<GpuInstanceData> _Instances;
+StructuredBuffer<GpuPedestrianInstance> _Pedestrians;
+
+uint _ArgCount;
+uint _InstanceCount;
+uint _VisibleOffset;
+uint _ArgsBaseIndex;
+uint _SubMeshCount;
+
+float4 _FrustumPlanes[6];
+float4 _CameraPosAndMaxDist; // xyz = camPos, w = maxDrawDist
+float _MinDrawDist;
+
+bool IsSphereVisible(float3 center, float radius)
+{
+    bool visible = radius > 0.0;
+    float dist = distance(center, _CameraPosAndMaxDist.xyz);
+    if (dist - radius > _CameraPosAndMaxDist.w || dist + radius < _MinDrawDist)
+        visible = false;
+
+    [unroll]
+    for (int i = 0; i < 6; i++)
+    {
+        float d = dot(_FrustumPlanes[i].xyz, center) + _FrustumPlanes[i].w;
+        if (d < -radius)
+            visible = false;
+    }
+    return visible;
+}
+
+[numthreads(64, 1, 1)]
+void CSClearArgs(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _ArgCount)
+        return;
+    _ArgsBuffer[id.x * 5u + 1u] = 0u;
+}
+
+[numthreads(64, 1, 1)]
+void CSCullInstances(uint3 id : SV_DispatchThreadID)
+{
+    uint idx = id.x;
+    if (idx >= _InstanceCount)
+        return;
+
+    float4 sphere = _Instances[idx].BoundsSphere;
+    if (!IsSphereVisible(sphere.xyz, sphere.w))
+        return;
+
+    uint slot = 0u;
+    InterlockedAdd(_ArgsBuffer[_ArgsBaseIndex * 5u + 1u], 1u, slot);
+    _VisibleIndices[_VisibleOffset + slot] = idx;
+
+    // Mirror visible instance count for remaining submeshes of this mesh bucket
+    for (uint sm = 1u; sm < _SubMeshCount; sm++)
+    {
+        uint dummy = 0u;
+        InterlockedAdd(_ArgsBuffer[(_ArgsBaseIndex + sm) * 5u + 1u], 1u, dummy);
+    }
+}
+
+[numthreads(64, 1, 1)]
+void CSCullPedestrians(uint3 id : SV_DispatchThreadID)
+{
+    uint idx = id.x;
+    if (idx >= _InstanceCount)
+        return;
+
+    float4 sphere = _Pedestrians[idx].BoundsSphere;
+    if (!IsSphereVisible(sphere.xyz, sphere.w))
+        return;
+
+    uint slot = 0u;
+    InterlockedAdd(_ArgsBuffer[_ArgsBaseIndex * 5u + 1u], 1u, slot);
+    _VisibleIndices[_VisibleOffset + slot] = idx;
+}

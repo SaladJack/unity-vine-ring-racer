@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using CyberCity.Unity;
 using RingRace.Unity;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -33,9 +34,9 @@ namespace AeroplaneChess.Editor
             cam.orthographic = false;
             cam.fieldOfView = 64f;
             cam.nearClipPlane = 0.3f;
-            cam.farClipPlane = 1500f;
+            cam.farClipPlane = 2400f;
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.014f, 0.022f, 0.045f, 1f);
+            cam.backgroundColor = new Color(0.024f, 0.036f, 0.088f, 1f);
             camObj.transform.position = new Vector3(0f, -145f, -12f);
 
             var urpCamData = camObj.AddComponent<UniversalAdditionalCameraData>();
@@ -69,7 +70,13 @@ namespace AeroplaneChess.Editor
             RenderSettings.ambientEquatorColor = new Color(0.16f, 0.20f, 0.24f, 1f);
             RenderSettings.ambientGroundColor = new Color(0.08f, 0.10f, 0.12f, 1f);
 
-            // Global URP Post-Processing Volume (ACES Tonemapping + subtle Bloom + subtle Vignette)
+            // Cyberpunk atmospheric horizon fog & deep neon ambient gradient
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogColor = new Color(0.032f, 0.048f, 0.115f, 1f);
+            RenderSettings.fogDensity = 0.00068f;
+
+            // Global URP Post-Processing Volume (ACES Tonemapping + neon Bloom + subtle Vignette)
             var profile = EnsureVolumeProfile();
             var volObj = new GameObject("Global PostProcess Volume");
             var vol = volObj.AddComponent<Volume>();
@@ -77,9 +84,13 @@ namespace AeroplaneChess.Editor
             vol.priority = 1f;
             vol.sharedProfile = profile;
 
-            // Self-bootstrapping controller
+            // Self-bootstrapping RingRace controller
             var controllerObj = new GameObject("RingRaceController", typeof(RingRaceController));
             controllerObj.transform.position = Vector3.zero;
+
+            // UE5 CitySample-style ECS Cyberpunk City, Traffic, Overpasses & VAT Crowd controller
+            var cityObj = new GameObject("CyberCityECSController", typeof(CyberCitySimulationBridge));
+            cityObj.transform.position = Vector3.zero;
 
             EditorSceneManager.SaveScene(scene, RingRaceScenePath);
 
@@ -120,11 +131,11 @@ namespace AeroplaneChess.Editor
             }
             bloom.active = true;
             bloom.threshold.overrideState = true;
-            bloom.threshold.value = 1.05f;
+            bloom.threshold.value = 0.90f;
             bloom.intensity.overrideState = true;
-            bloom.intensity.value = 0.35f;
+            bloom.intensity.value = 0.48f;
             bloom.scatter.overrideState = true;
-            bloom.scatter.value = 0.65f;
+            bloom.scatter.value = 0.68f;
 
             if (!profile.TryGet(out Vignette vig))
             {

@@ -110,9 +110,23 @@ namespace RingRace.Core
 
         public bool FindClosest(Vector3 worldPos, out float bestS, out SplineFrame bestFrame, out float lateral, out float vertical, out float dist)
         {
-            int bestIdx = 0;
+            return FindClosest(worldPos, false, 0f, out bestS, out bestFrame, out lateral, out vertical, out dist);
+        }
+
+        public bool FindClosest(Vector3 worldPos, bool alreadyInShortcut, float prevS, out float bestS, out SplineFrame bestFrame, out float lateral, out float vertical, out float dist)
+        {
+            int startIdx = 0;
+            int endIdx = Samples;
+            if (alreadyInShortcut)
+            {
+                int prevIdx = Mathf.Clamp(Mathf.RoundToInt(Mathf.Clamp01(prevS) * Samples), 0, Samples);
+                startIdx = Mathf.Max(0, prevIdx - 4);
+                endIdx = Mathf.Min(Samples, prevIdx + 14);
+            }
+
+            int bestIdx = startIdx;
             float bestSqr = float.MaxValue;
-            for (int i = 0; i <= Samples; i++)
+            for (int i = startIdx; i <= endIdx; i++)
             {
                 float sqr = (_samples[i].Position - worldPos).sqrMagnitude;
                 if (sqr < bestSqr)
@@ -133,6 +147,10 @@ namespace RingRace.Core
             lateral = Vector3.Dot(delta, bestFrame.Right);
             vertical = Vector3.Dot(delta, bestFrame.Normal);
             dist = delta.magnitude;
+            if (alreadyInShortcut)
+            {
+                return dist < 11f && Mathf.Abs(lateral) < Width * 0.72f;
+            }
             return dist < 14f;
         }
     }
@@ -248,6 +266,65 @@ namespace RingRace.Core
             dist = delta.magnitude;
             return dist < 12f && Mathf.Abs(vertical) < 5.5f && Mathf.Abs(lateral) < Width * 0.72f;
         }
+
+        public bool FindClosest(
+            Vector3 worldPos,
+            bool alreadyInLoop,
+            float prevProgress01,
+            Vector3 carForward,
+            out float progress01,
+            out SplineFrame bestFrame,
+            out float lateral,
+            out float vertical,
+            out float dist)
+        {
+            int maxIdx = _samples.Length - 1;
+            int startIdx;
+            int endIdx;
+
+            if (alreadyInLoop)
+            {
+                int prevIdx = Mathf.Clamp(Mathf.RoundToInt(Mathf.Clamp01(prevProgress01) * maxIdx), 0, maxIdx);
+                startIdx = Mathf.Max(0, prevIdx - 4);
+                endIdx = Mathf.Min(maxIdx, prevIdx + 20);
+            }
+            else
+            {
+                startIdx = 0;
+                endIdx = Mathf.Min(maxIdx, 12);
+            }
+
+            int bestIdx = startIdx;
+            float bestSqr = float.MaxValue;
+            for (int i = startIdx; i <= endIdx; i++)
+            {
+                float sqr = (_samples[i].Position - worldPos).sqrMagnitude;
+                if (sqr < bestSqr)
+                {
+                    bestSqr = sqr;
+                    bestIdx = i;
+                }
+            }
+
+            progress01 = (float)bestIdx / maxIdx;
+            bestFrame = _samples[bestIdx];
+            Vector3 delta = worldPos - bestFrame.Position;
+            lateral = Vector3.Dot(delta, bestFrame.Right);
+            vertical = Vector3.Dot(delta, bestFrame.Normal);
+            dist = delta.magnitude;
+
+            if (alreadyInLoop)
+            {
+                return dist < 16f && Mathf.Abs(vertical) < 7.0f && Mathf.Abs(lateral) < Width * 0.92f;
+            }
+
+            return bestIdx <= 12
+                   && progress01 <= 0.13f
+                   && Vector3.Dot(carForward, bestFrame.Tangent) > 0.35f
+                   && dist < 9.5f
+                   && Mathf.Abs(vertical) < 4.5f
+                   && Mathf.Abs(lateral) < Width * 0.62f;
+        }
     }
 
     public readonly struct JumpRampZone
@@ -338,6 +415,85 @@ namespace RingRace.Core
             _ramps.Add(new JumpRampZone(1, 0.420f, -1.5f, 8.6f, 17.0f, 2.65f));
             _ramps.Add(new JumpRampZone(2, 0.855f, +1.2f, 8.6f, 16.5f, 2.50f));
             _ramps.Add(new JumpRampZone(3, 0.930f,  0.0f, 9.0f, 17.5f, 2.70f));
+        }
+
+        public TrackSurfaceMatch FindNearestSurface(
+            Vector3 worldPos,
+            int mainHintIndex,
+            TrackZoneType prevZone,
+            int prevZoneId,
+            float prevZoneProgress,
+            Vector3 carForward)
+        {
+            ClosestSampleResult mainRes = MainSpline.FindClosestSample(worldPos, mainHintIndex);
+            var best = new TrackSurfaceMatch(
+                TrackZoneType.MainTrack, -1, mainRes.T,
+                mainRes.T, mainRes.SampleIndex, mainRes.Frame,
+                mainRes.LateralOffset, mainRes.VerticalOffset, mainRes.Distance);
+
+            // 1. If already inside a vertical loop, stay locked until smoothly exiting merge apron
+            if (prevZone == TrackZoneType.VerticalLoop && prevZoneId >= 0 && prevZoneId < _loops.Count)
+            {
+                var lp = _loops[prevZoneId];
+                if (lp.FindClosest(worldPos, true, prevZoneProgress, carForward, out float u, out SplineFrame lf, out float lat, out float vert, out float d)
+                    && u < 0.985f)
+                {
+                    return new TrackSurfaceMatch(
+                        TrackZoneType.VerticalLoop, lp.Id, u,
+                        lf.T, mainRes.SampleIndex, lf, lat, vert, d);
+                }
+            }
+
+            // 2. Otherwise check if cleanly entering any vertical loop at its real entry
+            for (int i = 0; i < _loops.Count; i++)
+            {
+                var lp = _loops[i];
+                if (lp.FindClosest(worldPos, false, 0f, carForward, out float u, out SplineFrame lf, out float lat, out float vert, out float d))
+                {
+                    bool elevatedInLoop = u > 0.04f && mainRes.VerticalOffset > 2.0f;
+                    if (elevatedInLoop || d + 0.35f < best.Distance || Mathf.Abs(lat) < lp.Width * 0.50f)
+                    {
+                        best = new TrackSurfaceMatch(
+                            TrackZoneType.VerticalLoop, lp.Id, u,
+                            lf.T, mainRes.SampleIndex, lf, lat, vert, d);
+                    }
+                }
+            }
+
+            if (best.ZoneType == TrackZoneType.VerticalLoop)
+            {
+                return best;
+            }
+
+            // 3. If already inside a shortcut, stay locked until smoothly merging back to main
+            if (prevZone == TrackZoneType.Shortcut && prevZoneId >= 0 && prevZoneId < _forks.Count)
+            {
+                var fk = _forks[prevZoneId];
+                if (fk.FindClosest(worldPos, true, prevZoneProgress, out float s, out SplineFrame sf, out float lat, out float vert, out float d)
+                    && s < 0.97f)
+                {
+                    return new TrackSurfaceMatch(
+                        TrackZoneType.Shortcut, fk.Id, s,
+                        sf.T, mainRes.SampleIndex, sf, lat, vert, d);
+                }
+            }
+
+            // 4. Otherwise check if cleanly entering a branching shortcut
+            for (int i = 0; i < _forks.Count; i++)
+            {
+                var fk = _forks[i];
+                if (fk.FindClosest(worldPos, false, 0f, out float s, out SplineFrame sf, out float lat, out float vert, out float d))
+                {
+                    if (s > 0.03f && s < 0.35f && d + 0.35f < best.Distance && Mathf.Abs(lat) < fk.Width * 0.62f)
+                    {
+                        best = new TrackSurfaceMatch(
+                            TrackZoneType.Shortcut, fk.Id, s,
+                            sf.T, mainRes.SampleIndex, sf, lat, vert, d);
+                    }
+                }
+            }
+
+            return best;
         }
 
         public TrackSurfaceMatch FindNearestSurface(Vector3 worldPos, int mainHintIndex = -1)
