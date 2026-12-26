@@ -426,5 +426,46 @@ namespace AeroplaneChess.Tests
                 Assert.Less(rp.LaunchAngleDegrees, 24f, $"Ramp {rp.Id} launch angle too steep");
             }
         }
+
+        [Test]
+        public void MobileDrivingInputState_CombinesTouchAndKeyboard_AndConsumesOneShotReset()
+        {
+            var input = new MobileDrivingInputState();
+            Assert.IsFalse(input.HasManualDrivingInput);
+
+            // Multi-touch: steer left + gas + nitro simultaneously
+            input.AnalogSteer = -0.8f;
+            input.ThrottleHeld = true;
+            input.BoostHeld = true;
+            Assert.IsTrue(input.HasManualDrivingInput);
+
+            input.CombineWithKeyboard(0f, 0f, false, false, out float throttle, out float steer, out bool boost, out bool reset);
+            Assert.AreEqual(1f, throttle, 1e-4f);
+            Assert.AreEqual(-0.8f, steer, 1e-4f);
+            Assert.IsTrue(boost);
+            Assert.IsFalse(reset);
+
+            // Keyboard + touch clamp cleanly to [-1, 1]
+            input.CombineWithKeyboard(1f, -0.6f, false, false, out throttle, out steer, out boost, out reset);
+            Assert.AreEqual(1f, throttle, 1e-4f);
+            Assert.AreEqual(-1f, steer, 1e-4f);
+
+            // One-shot reset is consumed on first read
+            input.RequestReset();
+            Assert.IsTrue(input.HasResetPending);
+            input.CombineWithKeyboard(0f, 0f, false, false, out _, out _, out _, out reset);
+            Assert.IsTrue(reset);
+            Assert.IsFalse(input.HasResetPending);
+            input.CombineWithKeyboard(0f, 0f, false, false, out _, out _, out _, out reset);
+            Assert.IsFalse(reset);
+
+            // Brake + Gas cancel out to neutral throttle; Clear resets all state
+            input.BrakeHeld = true;
+            Assert.AreEqual(0f, input.ComputeTouchThrottle(), 1e-4f);
+            input.Clear();
+            Assert.IsFalse(input.HasManualDrivingInput);
+            Assert.AreEqual(0f, input.ComputeTouchSteer(), 1e-4f);
+            Assert.AreEqual(0f, input.ComputeTouchThrottle(), 1e-4f);
+        }
     }
 }
