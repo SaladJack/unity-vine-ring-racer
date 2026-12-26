@@ -28,11 +28,11 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BaseMap:
-        m_Texture: {fileID: 2800000, guid: f1b755c4bf573b51eb68ca4054828687, type: 3}
+        m_Texture: {fileID: 2800000, guid: 1d368bd5453464ed0b190a3d7907cfe3, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _BumpMap:
-        m_Texture: {fileID: 2800000, guid: c9acbb1e3c0bc04998851d4fa2b6e53a, type: 3}
+        m_Texture: {fileID: 2800000, guid: 425f6e5d7319353a18d57b623d40c63c, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _DetailAlbedoMap:
@@ -48,15 +48,15 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _EmissionMap:
-        m_Texture: {fileID: 2800000, guid: 4d9220f926b809118946b6170b048784, type: 3}
+        m_Texture: {fileID: 2800000, guid: 27a34c0add1947c42b0aa8b9c530f264, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: f1b755c4bf573b51eb68ca4054828687, type: 3}
+        m_Texture: {fileID: 2800000, guid: 1d368bd5453464ed0b190a3d7907cfe3, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MetallicGlossMap:
-        m_Texture: {fileID: 2800000, guid: 2ec8ab6ccc4c4e35c8723897c859473f, type: 3}
+        m_Texture: {fileID: 2800000, guid: 146b9b7c21d2baf25a19ce1e72b57efd, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _OcclusionMap:
@@ -90,7 +90,7 @@ Material:
     - _AlphaToMask: 0
     - _Blend: 0
     - _BlendModePreserveSpecular: 1
-    - _BumpScale: 1.2
+    - _BumpScale: 1.15
     - _ClearCoatMask: 0
     - _ClearCoatSmoothness: 0
     - _Cull: 2
@@ -123,7 +123,7 @@ Material:
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _Color: {r: 1, g: 1, b: 1, a: 1}
-    - _EmissionColor: {r: 2.4, g: 2.2, b: 2.8, a: 1}
+    - _EmissionColor: {r: 1.25, g: 1.25, b: 1.32, a: 1}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

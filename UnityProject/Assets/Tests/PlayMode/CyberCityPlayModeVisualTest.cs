@@ -95,6 +95,21 @@ namespace AeroplaneChess.Tests.PlayMode
             yield return CaptureCameraOnly(streetCam, overviewOut, city);
 
             city.SetViewerOverride(null);
+            // 4. Capture low front-3/4 hero close-up of the player racer on the wet Poly Haven asphalt track
+            var playerRacer = raceCtrl.PlayerRacer;
+            if (playerRacer != null)
+            {
+                yield return null;
+                Transform pt = playerRacer.transform;
+                streetCam.fieldOfView = 42f;
+                streetCam.transform.position = pt.position + pt.forward * 5.2f + pt.right * 2.8f + pt.up * 1.35f;
+                streetCam.transform.LookAt(pt.position + pt.up * 0.50f, pt.up);
+                city.SetViewerOverride(streetCam.transform);
+                city.RenderInstancedNow(streetCam);
+                string heroOut = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "cybercity_hero_car_preview.png"));
+                SaveRenderTexture(streetCam, heroOut);
+            }
+
             Object.Destroy(streetCamGo);
 
             // Verify zero pink/error materials across entire loaded scene

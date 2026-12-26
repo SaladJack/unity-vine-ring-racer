@@ -585,7 +585,7 @@ namespace RingRace.Unity
         private void UpdateVisualEffects()
         {
             bool boostNow = IsBoosting;
-            bool trailNow = ForwardSpeed > 12f;
+            bool trailNow = boostNow && ForwardSpeed > 24f;
             if (!_hasVisualState || boostNow != _lastBoostVisual)
             {
                 if (_thrusterMat != null)
@@ -595,7 +595,7 @@ namespace RingRace.Unity
                 }
                 if (_trail != null)
                 {
-                    _trail.widthMultiplier = boostNow ? 1.10f : 0.45f;
+                    _trail.widthMultiplier = boostNow ? 0.26f : 0.08f;
                 }
                 _lastBoostVisual = boostNow;
             }

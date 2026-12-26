@@ -53,6 +53,8 @@ namespace CyberCity.Unity
         private static readonly int BumpMapId = Shader.PropertyToID("_BumpMap");
         private static readonly int BumpScaleId = Shader.PropertyToID("_BumpScale");
         private static readonly int MetallicGlossMapId = Shader.PropertyToID("_MetallicGlossMap");
+        private static readonly int OcclusionMapId = Shader.PropertyToID("_OcclusionMap");
+        private static readonly int OcclusionStrengthId = Shader.PropertyToID("_OcclusionStrength");
         private static readonly int MetallicId = Shader.PropertyToID("_Metallic");
         private static readonly int SmoothnessId = Shader.PropertyToID("_Smoothness");
         private static readonly int EmissionMapId = Shader.PropertyToID("_EmissionMap");
@@ -436,7 +438,12 @@ namespace CyberCity.Unity
 
             if (src != null)
             {
-                if (src.HasProperty(BaseMapId)) mat.SetTexture(BaseMapId, src.GetTexture(BaseMapId));
+                if (src.HasProperty(BaseMapId))
+                {
+                    mat.SetTexture(BaseMapId, src.GetTexture(BaseMapId));
+                    mat.SetTextureScale(BaseMapId, src.GetTextureScale(BaseMapId));
+                    mat.SetTextureOffset(BaseMapId, src.GetTextureOffset(BaseMapId));
+                }
                 if (src.HasProperty(BaseColorId)) mat.SetColor(BaseColorId, src.GetColor(BaseColorId));
                 if (src.HasProperty(MetallicId)) mat.SetFloat(MetallicId, src.GetFloat(MetallicId));
                 if (src.HasProperty(SmoothnessId)) mat.SetFloat(SmoothnessId, src.GetFloat(SmoothnessId));
@@ -462,6 +469,18 @@ namespace CyberCity.Unity
                 else
                 {
                     mat.DisableKeyword("_METALLICSPECGLOSSMAP");
+                }
+
+                Texture ao = src.HasProperty(OcclusionMapId) ? src.GetTexture(OcclusionMapId) : null;
+                if (ao != null)
+                {
+                    mat.SetTexture(OcclusionMapId, ao);
+                    mat.SetFloat(OcclusionStrengthId, src.HasProperty(OcclusionStrengthId) ? src.GetFloat(OcclusionStrengthId) : 1f);
+                    mat.EnableKeyword("_OCCLUSIONMAP");
+                }
+                else
+                {
+                    mat.DisableKeyword("_OCCLUSIONMAP");
                 }
 
                 bool hasEmit = src.IsKeywordEnabled("_EMISSION")

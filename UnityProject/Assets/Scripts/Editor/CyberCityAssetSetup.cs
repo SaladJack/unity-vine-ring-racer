@@ -21,6 +21,10 @@ namespace AeroplaneChess.Editor
         private const string MaterialsDir = "Assets/Materials/CyberCity";
         private const string ResourcesDir = "Assets/Resources/CyberCity";
         private const string VatDir = "Assets/VAT/Pedestrians";
+        private const string RealisticDir = "Assets/RealisticAssets";
+        private const string RealisticTexDir = RealisticDir + "/Textures";
+        private const string RealisticHdriPath = RealisticDir + "/HDRI/shanghai_bund_4k.hdr";
+        private const string RealisticSkyboxMatPath = RealisticDir + "/Materials/ShanghaiBundSkybox.mat";
 
         private const string BuildingsFbx = ModelsDir + "/CyberCityBuildings.fbx";
         private const string OverpassFbx = ModelsDir + "/CyberCityOverpass.fbx";
@@ -43,6 +47,7 @@ namespace AeroplaneChess.Editor
 
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
 
+            ConfigureRealisticAssets();
             ConfigurePbrTextures();
             ConfigureVatExrTextures();
             var mats = BuildMaterials();
@@ -56,6 +61,155 @@ namespace AeroplaneChess.Editor
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log("[CyberCityAssetSetup] Successfully configured all CyberCity PBR textures, VAT EXRs/config, FBX models, environment prefab, catalog, and AntiGravityRingRace.unity!");
+        }
+
+        private static void ConfigureRealisticAssets()
+        {
+            if (!Directory.Exists(RealisticDir)) return;
+
+            // 1. Configure Poly Haven 4K HDRI for Skybox/Panoramic
+            if (File.Exists(RealisticHdriPath))
+            {
+                var hdriImp = AssetImporter.GetAtPath(RealisticHdriPath) as TextureImporter;
+                if (hdriImp != null)
+                {
+                    hdriImp.textureType = TextureImporterType.Default;
+                    hdriImp.textureShape = TextureImporterShape.Texture2D;
+                    hdriImp.sRGBTexture = false;
+                    hdriImp.mipmapEnabled = true;
+                    hdriImp.wrapMode = TextureWrapMode.Clamp;
+                    hdriImp.filterMode = FilterMode.Trilinear;
+                    hdriImp.maxTextureSize = 4096;
+                    hdriImp.textureCompression = TextureImporterCompression.Uncompressed;
+                    hdriImp.SaveAndReimport();
+                }
+
+                // Build or update Panoramic Skybox Material
+                Directory.CreateDirectory(RealisticDir + "/Materials");
+                Shader skyShader = Shader.Find("Skybox/Panoramic");
+                if (skyShader != null)
+                {
+                    var skyMat = AssetDatabase.LoadAssetAtPath<Material>(RealisticSkyboxMatPath);
+                    if (skyMat == null)
+                    {
+                        skyMat = new Material(skyShader) { name = "ShanghaiBundSkybox" };
+                        AssetDatabase.CreateAsset(skyMat, RealisticSkyboxMatPath);
+                    }
+                    else
+                    {
+                        skyMat.shader = skyShader;
+                    }
+                    var hdriTex = AssetDatabase.LoadAssetAtPath<Texture2D>(RealisticHdriPath);
+                    if (skyMat.HasProperty("_MainTex")) skyMat.SetTexture("_MainTex", hdriTex);
+                    if (skyMat.HasProperty("_Tint")) skyMat.SetColor("_Tint", new Color(0.78f, 0.86f, 1.0f, 1f));
+                    if (skyMat.HasProperty("_Exposure")) skyMat.SetFloat("_Exposure", 6.0f);
+                    if (skyMat.HasProperty("_Rotation")) skyMat.SetFloat("_Rotation", 35f);
+                    if (skyMat.HasProperty("_Mapping")) skyMat.SetFloat("_Mapping", 1f); // Latitude Longitude Layout
+                    if (skyMat.HasProperty("_ImageType")) skyMat.SetFloat("_ImageType", 0f); // 360 Degrees
+                    EditorUtility.SetDirty(skyMat);
+                }
+            }
+
+            // 2. Configure all Poly Haven 2K PBR & ArchFacade textures
+            foreach (string ext in new[] { "*.jpg", "*.png" })
+            {
+                foreach (string file in Directory.GetFiles(RealisticDir, ext, SearchOption.AllDirectories))
+                {
+                    string path = file.Replace("\\", "/");
+                    var imp = AssetImporter.GetAtPath(path) as TextureImporter;
+                    if (imp == null) continue;
+
+                    string name = Path.GetFileNameWithoutExtension(path);
+                    bool isNormal = name.Contains("_nor_gl") || name.EndsWith("_Normal");
+                    bool isLinear = name.Contains("_rough") || name.Contains("_ao") || name.Contains("_metal") || name.EndsWith("_MetallicSmoothness");
+
+                    imp.textureType = isNormal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+                    imp.sRGBTexture = !isNormal && !isLinear;
+                    imp.wrapMode = TextureWrapMode.Repeat;
+                    imp.filterMode = FilterMode.Trilinear;
+                    imp.anisoLevel = 8;
+                    imp.mipmapEnabled = true;
+                    imp.maxTextureSize = 2048;
+                    imp.SaveAndReimport();
+                }
+            }
+        }
+
+        private static Material MakeRealisticLit(
+            Shader shader, string matName, Color baseColor,
+            string albedoPath, string normalPath, string metalGlossPath, string aoPath, string emissionPath,
+            Color emitColor, float metallic, float smoothness, float bumpScale)
+        {
+            string path = $"{MaterialsDir}/{matName}.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(shader) { name = matName };
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            else
+            {
+                mat.shader = shader;
+            }
+            mat.enableInstancing = true;
+
+            var alb = !string.IsNullOrEmpty(albedoPath) ? AssetDatabase.LoadAssetAtPath<Texture2D>(albedoPath) : null;
+            var nor = !string.IsNullOrEmpty(normalPath) ? AssetDatabase.LoadAssetAtPath<Texture2D>(normalPath) : null;
+            var mg = !string.IsNullOrEmpty(metalGlossPath) ? AssetDatabase.LoadAssetAtPath<Texture2D>(metalGlossPath) : null;
+            var ao = !string.IsNullOrEmpty(aoPath) ? AssetDatabase.LoadAssetAtPath<Texture2D>(aoPath) : null;
+            var em = !string.IsNullOrEmpty(emissionPath) ? AssetDatabase.LoadAssetAtPath<Texture2D>(emissionPath) : null;
+
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", baseColor);
+            if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", alb);
+
+            if (nor != null && mat.HasProperty("_BumpMap"))
+            {
+                mat.SetTexture("_BumpMap", nor);
+                mat.SetFloat("_BumpScale", bumpScale);
+                mat.EnableKeyword("_NORMALMAP");
+            }
+            else mat.DisableKeyword("_NORMALMAP");
+
+            if (mg != null && mat.HasProperty("_MetallicGlossMap"))
+            {
+                mat.SetTexture("_MetallicGlossMap", mg);
+                mat.SetFloat("_Metallic", metallic);
+                mat.SetFloat("_Smoothness", smoothness);
+                mat.EnableKeyword("_METALLICSPECGLOSSMAP");
+            }
+            else
+            {
+                if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", metallic);
+                if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", smoothness);
+                mat.DisableKeyword("_METALLICSPECGLOSSMAP");
+            }
+
+            if (ao != null && mat.HasProperty("_OcclusionMap"))
+            {
+                mat.SetTexture("_OcclusionMap", ao);
+                if (mat.HasProperty("_OcclusionStrength")) mat.SetFloat("_OcclusionStrength", 0.85f);
+                mat.EnableKeyword("_OCCLUSIONMAP");
+            }
+            else mat.DisableKeyword("_OCCLUSIONMAP");
+
+            bool hasEmit = em != null || emitColor.maxColorComponent > 0.001f;
+            if (hasEmit)
+            {
+                if (mat.HasProperty("_EmissionMap")) mat.SetTexture("_EmissionMap", em);
+                if (mat.HasProperty("_EmissionColor")) mat.SetColor("_EmissionColor", emitColor);
+                mat.EnableKeyword("_EMISSION");
+                mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            }
+            else
+            {
+                if (mat.HasProperty("_EmissionMap")) mat.SetTexture("_EmissionMap", null);
+                if (mat.HasProperty("_EmissionColor")) mat.SetColor("_EmissionColor", Color.black);
+                mat.DisableKeyword("_EMISSION");
+                mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+            }
+
+            EditorUtility.SetDirty(mat);
+            return mat;
         }
 
         private static void ConfigurePbrTextures()
@@ -117,30 +271,80 @@ namespace AeroplaneChess.Editor
 
             var m = new Dictionary<string, Material>();
 
-            m["BuildingFacadeAMat"] = MakeLit(urpLit, "BuildingFacadeAMat", Color.white, "BuildingFacadeA_Albedo.png", "BuildingFacadeA_Normal.png", "BuildingFacadeA_MetallicSmoothness.png", "BuildingFacadeA_Emission.png", new Color(2.4f, 2.5f, 2.8f), 1.0f, 1.0f, 1.2f);
-            m["BuildingFacadeBMat"] = MakeLit(urpLit, "BuildingFacadeBMat", Color.white, "BuildingFacadeB_Albedo.png", "BuildingFacadeB_Normal.png", "BuildingFacadeB_MetallicSmoothness.png", "BuildingFacadeB_Emission.png", new Color(2.2f, 2.0f, 1.9f), 1.0f, 1.0f, 1.35f);
-            m["BuildingFacadeCMat"] = MakeLit(urpLit, "BuildingFacadeCMat", Color.white, "BuildingFacadeC_Albedo.png", "BuildingFacadeC_Normal.png", "BuildingFacadeC_MetallicSmoothness.png", "BuildingFacadeC_Emission.png", new Color(2.4f, 2.2f, 2.8f), 1.0f, 1.0f, 1.2f);
-            m["CityRoadMat"] = MakeLit(urpLit, "CityRoadMat", Color.white, "CityRoad_Albedo.png", "CityRoad_Normal.png", "CityRoad_MetallicSmoothness.png", "CityRoad_Emission.png", new Color(1.6f, 2.0f, 2.2f), 1.0f, 1.0f, 1.1f);
-            m["OverpassConcreteMat"] = MakeLit(urpLit, "OverpassConcreteMat", Color.white, "OverpassConcrete_Albedo.png", "OverpassConcrete_Normal.png", "OverpassConcrete_MetallicSmoothness.png", "OverpassConcrete_Emission.png", new Color(2.0f, 2.2f, 2.6f), 1.0f, 1.0f, 1.25f);
-            m["NeonBillboardMat"] = MakeLit(urpLit, "NeonBillboardMat", Color.white, "NeonBillboard_Albedo.png", "NeonBillboard_Normal.png", "NeonBillboard_MetallicSmoothness.png", "NeonBillboard_Emission.png", new Color(2.8f, 2.8f, 2.8f), 1.0f, 1.0f, 0.8f);
-            m["MetalTrimMat"] = MakeLit(urpLit, "MetalTrimMat", new Color(0.16f, 0.19f, 0.25f), null, null, null, null, Color.black, 0.82f, 0.65f, 1f);
-            m["CrosswalkPaintMat"] = MakeLit(urpLit, "CrosswalkPaintMat", new Color(0.88f, 0.92f, 0.96f), null, null, null, null, new Color(0.18f, 0.22f, 0.26f), 0.05f, 0.45f, 1f);
-            m["NeonCyanMat"] = MakeLit(urpLit, "NeonCyanMat", new Color(0.18f, 0.92f, 1.0f), null, null, null, null, new Color(0.45f, 2.6f, 3.0f), 0.1f, 0.9f, 1f);
-            m["NeonMagentaMat"] = MakeLit(urpLit, "NeonMagentaMat", new Color(1.0f, 0.22f, 0.78f), null, null, null, null, new Color(2.8f, 0.45f, 2.2f), 0.1f, 0.9f, 1f);
-            m["NeonAmberMat"] = MakeLit(urpLit, "NeonAmberMat", new Color(1.0f, 0.72f, 0.16f), null, null, null, null, new Color(2.8f, 1.75f, 0.35f), 0.1f, 0.9f, 1f);
+            // Photorealistic 2048x2048 Architectural Glass Curtain-Wall & Precast Concrete Facades
+            m["BuildingFacadeAMat"] = MakeRealisticLit(urpLit, "BuildingFacadeAMat", Color.white,
+                $"{RealisticTexDir}/Facades/ArchFacadeA_Albedo.png",
+                $"{RealisticTexDir}/Facades/ArchFacadeA_Normal.png",
+                $"{RealisticTexDir}/Facades/ArchFacadeA_MetallicSmoothness.png",
+                null,
+                $"{RealisticTexDir}/Facades/ArchFacadeA_Emission.png",
+                new Color(1.35f, 1.30f, 1.22f), 1.0f, 1.0f, 1.15f);
+
+            m["BuildingFacadeBMat"] = MakeRealisticLit(urpLit, "BuildingFacadeBMat", Color.white,
+                $"{RealisticTexDir}/Facades/ArchFacadeB_Albedo.png",
+                $"{RealisticTexDir}/Facades/ArchFacadeB_Normal.png",
+                $"{RealisticTexDir}/Facades/ArchFacadeB_MetallicSmoothness.png",
+                null,
+                $"{RealisticTexDir}/Facades/ArchFacadeB_Emission.png",
+                new Color(1.30f, 1.18f, 1.02f), 1.0f, 1.0f, 1.20f);
+
+            m["BuildingFacadeCMat"] = MakeRealisticLit(urpLit, "BuildingFacadeCMat", Color.white,
+                $"{RealisticTexDir}/Facades/ArchFacadeC_Albedo.png",
+                $"{RealisticTexDir}/Facades/ArchFacadeC_Normal.png",
+                $"{RealisticTexDir}/Facades/ArchFacadeC_MetallicSmoothness.png",
+                null,
+                $"{RealisticTexDir}/Facades/ArchFacadeC_Emission.png",
+                new Color(1.25f, 1.25f, 1.32f), 1.0f, 1.0f, 1.15f);
+
+            // Real Poly Haven CC0 Scanned PBR Maps: Urban Asphalt, Brushed Concrete, Industrial Metal
+            m["CityRoadMat"] = MakeRealisticLit(urpLit, "CityRoadMat", new Color(0.86f, 0.88f, 0.92f),
+                $"{RealisticTexDir}/Asphalt05/asphalt_05_diff_2k.jpg",
+                $"{RealisticTexDir}/Asphalt05/asphalt_05_nor_gl_2k.jpg",
+                $"{RealisticTexDir}/Asphalt05/asphalt_05_metal_smooth_2k.png",
+                $"{RealisticTexDir}/Asphalt05/asphalt_05_ao_2k.jpg",
+                null, Color.black, 1.0f, 1.0f, 1.15f);
+
+            m["OverpassConcreteMat"] = MakeRealisticLit(urpLit, "OverpassConcreteMat", new Color(0.88f, 0.88f, 0.87f),
+                $"{RealisticTexDir}/BrushedConcrete/brushed_concrete_diff_2k.jpg",
+                $"{RealisticTexDir}/BrushedConcrete/brushed_concrete_nor_gl_2k.jpg",
+                $"{RealisticTexDir}/BrushedConcrete/brushed_concrete_metal_smooth_2k.png",
+                $"{RealisticTexDir}/BrushedConcrete/brushed_concrete_ao_2k.jpg",
+                null, Color.black, 1.0f, 1.0f, 1.20f);
+
+            m["MetalTrimMat"] = MakeRealisticLit(urpLit, "MetalTrimMat", new Color(0.76f, 0.78f, 0.82f),
+                $"{RealisticTexDir}/MetalPlate02/metal_plate_02_diff_2k.jpg",
+                $"{RealisticTexDir}/MetalPlate02/metal_plate_02_nor_gl_2k.jpg",
+                $"{RealisticTexDir}/MetalPlate02/metal_plate_02_metal_smooth_2k.png",
+                $"{RealisticTexDir}/MetalPlate02/metal_plate_02_ao_2k.jpg",
+                null, Color.black, 1.0f, 1.0f, 1.05f);
+
+            m["NeonBillboardMat"] = MakeLit(urpLit, "NeonBillboardMat", new Color(0.85f, 0.88f, 0.92f),
+                "NeonBillboard_Albedo.png", "NeonBillboard_Normal.png", "NeonBillboard_MetallicSmoothness.png",
+                "NeonBillboard_Emission.png", new Color(1.45f, 1.45f, 1.45f), 1.0f, 1.0f, 0.6f);
+
+            m["CrosswalkPaintMat"] = MakeRealisticLit(urpLit, "CrosswalkPaintMat", new Color(0.84f, 0.84f, 0.82f),
+                $"{RealisticTexDir}/ConcreteFloor02/concrete_floor_02_diff_2k.jpg",
+                $"{RealisticTexDir}/ConcreteFloor02/concrete_floor_02_nor_gl_2k.jpg",
+                $"{RealisticTexDir}/ConcreteFloor02/concrete_floor_02_metal_smooth_2k.png",
+                null, null, Color.black, 0.05f, 0.55f, 0.6f);
+
+            // Realistic subtle architectural crown / streetlamp LED accents (no garish plastic neon)
+            m["NeonCyanMat"] = MakeLit(urpLit, "NeonCyanMat", new Color(0.82f, 0.90f, 1.0f), null, null, null, null, new Color(0.75f, 1.05f, 1.35f), 0.1f, 0.85f, 1f);
+            m["NeonMagentaMat"] = MakeLit(urpLit, "NeonMagentaMat", new Color(1.0f, 0.86f, 0.72f), null, null, null, null, new Color(1.25f, 0.95f, 0.62f), 0.1f, 0.85f, 1f);
+            m["NeonAmberMat"] = MakeLit(urpLit, "NeonAmberMat", new Color(1.0f, 0.84f, 0.58f), null, null, null, null, new Color(1.85f, 1.35f, 0.72f), 0.1f, 0.85f, 1f);
 
             // Traffic light emissive indicator materials
-            m["SignalRedMat"] = MakeLit(urpLit, "SignalRedMat", new Color(1.0f, 0.15f, 0.12f), null, null, null, null, new Color(3.6f, 0.30f, 0.22f), 0.0f, 0.9f, 1f);
-            m["SignalYellowMat"] = MakeLit(urpLit, "SignalYellowMat", new Color(1.0f, 0.82f, 0.12f), null, null, null, null, new Color(3.4f, 2.5f, 0.28f), 0.0f, 0.9f, 1f);
-            m["SignalGreenMat"] = MakeLit(urpLit, "SignalGreenMat", new Color(0.15f, 1.0f, 0.42f), null, null, null, null, new Color(0.35f, 3.2f, 1.1f), 0.0f, 0.9f, 1f);
-            m["CrosswalkWalkMat"] = MakeLit(urpLit, "CrosswalkWalkMat", new Color(0.20f, 0.96f, 1.0f), null, null, null, null, new Color(0.35f, 2.8f, 3.2f), 0.0f, 0.9f, 1f);
-            m["CrosswalkStopMat"] = MakeLit(urpLit, "CrosswalkStopMat", new Color(1.0f, 0.22f, 0.18f), null, null, null, null, new Color(3.0f, 0.35f, 0.25f), 0.0f, 0.9f, 1f);
+            m["SignalRedMat"] = MakeLit(urpLit, "SignalRedMat", new Color(1.0f, 0.15f, 0.12f), null, null, null, null, new Color(3.2f, 0.25f, 0.18f), 0.0f, 0.9f, 1f);
+            m["SignalYellowMat"] = MakeLit(urpLit, "SignalYellowMat", new Color(1.0f, 0.82f, 0.12f), null, null, null, null, new Color(3.0f, 2.2f, 0.22f), 0.0f, 0.9f, 1f);
+            m["SignalGreenMat"] = MakeLit(urpLit, "SignalGreenMat", new Color(0.15f, 1.0f, 0.42f), null, null, null, null, new Color(0.30f, 2.8f, 0.95f), 0.0f, 0.9f, 1f);
+            m["CrosswalkWalkMat"] = MakeLit(urpLit, "CrosswalkWalkMat", new Color(0.85f, 0.98f, 1.0f), null, null, null, null, new Color(0.9f, 2.2f, 2.4f), 0.0f, 0.9f, 1f);
+            m["CrosswalkStopMat"] = MakeLit(urpLit, "CrosswalkStopMat", new Color(1.0f, 0.22f, 0.18f), null, null, null, null, new Color(2.6f, 0.30f, 0.22f), 0.0f, 0.9f, 1f);
 
-            // Traffic vehicles (4 distinct body mats so MaterialPropertyBlock/instancing works cleanly)
-            m["TrafficBodyMat"] = MakeLit(urpLit, "TrafficBodyMat", Color.white, "TrafficCar_Albedo.png", "TrafficCar_Normal.png", "TrafficCar_MetallicSmoothness.png", "TrafficCar_Emission.png", new Color(0.45f, 0.95f, 1.2f), 1.0f, 1.0f, 1.0f);
-            m["TrafficTrimMat"] = MakeLit(urpLit, "TrafficTrimMat", new Color(0.08f, 0.10f, 0.14f), null, null, null, null, Color.black, 0.55f, 0.65f, 1f);
-            m["TrafficHeadlightMat"] = MakeLit(urpLit, "TrafficHeadlightMat", new Color(0.95f, 0.98f, 1.0f), null, null, null, null, new Color(3.0f, 3.4f, 4.0f), 0.0f, 0.95f, 1f);
-            m["TrafficTaillightMat"] = MakeLit(urpLit, "TrafficTaillightMat", new Color(1.0f, 0.15f, 0.20f), null, null, null, null, new Color(3.4f, 0.35f, 0.40f), 0.0f, 0.95f, 1f);
+            // Realistic metallic clearcoat automotive traffic vehicle paint & obsidian tinted glass
+            m["TrafficBodyMat"] = MakeLit(urpLit, "TrafficBodyMat", new Color(0.84f, 0.86f, 0.90f), null, null, null, null, Color.black, 0.82f, 0.92f, 1.0f);
+            m["TrafficTrimMat"] = MakeLit(urpLit, "TrafficTrimMat", new Color(0.04f, 0.05f, 0.07f), null, null, null, null, Color.black, 0.22f, 0.90f, 1f);
+            m["TrafficHeadlightMat"] = MakeLit(urpLit, "TrafficHeadlightMat", new Color(1.0f, 0.98f, 0.94f), null, null, null, null, new Color(3.2f, 3.0f, 2.7f), 0.0f, 0.95f, 1f);
+            m["TrafficTaillightMat"] = MakeLit(urpLit, "TrafficTaillightMat", new Color(1.0f, 0.12f, 0.10f), null, null, null, null, new Color(3.4f, 0.22f, 0.18f), 0.0f, 0.95f, 1f);
 
             // Custom URP HLSL VAT Pedestrian Material
             string vatMatPath = $"{MaterialsDir}/PedestrianVatMat.mat";

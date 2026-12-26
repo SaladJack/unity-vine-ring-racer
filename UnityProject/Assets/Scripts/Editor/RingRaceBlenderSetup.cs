@@ -95,34 +95,45 @@ namespace AeroplaneChess.Editor
 
             var mats = new Dictionary<string, Material>();
 
+            const string realTex = "Assets/RealisticAssets/Textures";
+            Texture2D LoadReal(string rel) => AssetDatabase.LoadAssetAtPath<Texture2D>($"{realTex}/{rel}");
+
             mats["RoadDeckMat"] = CreateOrUpdateLitMat(urpLit, "RoadDeckMat",
-                baseColor: Color.white,
-                albedo: LoadTex("Road_Albedo.png"),
-                normal: LoadTex("Road_Normal.png"),
+                baseColor: new Color(0.82f, 0.84f, 0.88f, 1f),
+                albedo: LoadReal("AsphaltTrack/asphalt_track_diff_2k.jpg") ?? LoadTex("Road_Albedo.png"),
+                normal: LoadReal("AsphaltTrack/asphalt_track_nor_gl_2k.jpg") ?? LoadTex("Road_Normal.png"),
                 bumpScale: 1.25f,
-                metallicGloss: LoadTex("Road_MetallicSmoothness.png"),
+                metallicGloss: LoadReal("AsphaltTrack/asphalt_track_metal_smooth_2k.png") ?? LoadTex("Road_MetallicSmoothness.png"),
                 metallic: 1.0f,
                 smoothness: 1.0f,
-                emissionMap: LoadTex("Road_Emission.png"),
-                emissionColor: new Color(1.6f, 1.85f, 2.0f));
+                emissionMap: null,
+                emissionColor: Color.black);
+            var roadAo = LoadReal("AsphaltTrack/asphalt_track_ao_2k.jpg");
+            if (roadAo != null && mats["RoadDeckMat"].HasProperty("_OcclusionMap"))
+            {
+                mats["RoadDeckMat"].SetTexture("_OcclusionMap", roadAo);
+                mats["RoadDeckMat"].SetFloat("_OcclusionStrength", 0.85f);
+                mats["RoadDeckMat"].EnableKeyword("_OCCLUSIONMAP");
+            }
+            mats["RoadDeckMat"].SetTextureScale("_BaseMap", new Vector2(4f, 6f));
 
             mats["VineBarkMat"] = CreateOrUpdateLitMat(urpLit, "VineBarkMat",
-                baseColor: Color.white,
-                albedo: LoadTex("Bark_Albedo.png"),
-                normal: LoadTex("Bark_Normal.png"),
-                bumpScale: 1.55f,
-                metallicGloss: LoadTex("Bark_MetallicSmoothness.png"),
+                baseColor: new Color(0.55f, 0.56f, 0.58f, 1f),
+                albedo: LoadReal("BrushedConcrete/brushed_concrete_diff_2k.jpg") ?? LoadTex("Bark_Albedo.png"),
+                normal: LoadReal("BrushedConcrete/brushed_concrete_nor_gl_2k.jpg") ?? LoadTex("Bark_Normal.png"),
+                bumpScale: 1.35f,
+                metallicGloss: LoadReal("BrushedConcrete/brushed_concrete_metal_smooth_2k.png") ?? LoadTex("Bark_MetallicSmoothness.png"),
                 metallic: 1.0f,
                 smoothness: 1.0f,
                 emissionMap: null,
                 emissionColor: Color.black);
 
             mats["MetalTrussMat"] = CreateOrUpdateLitMat(urpLit, "MetalTrussMat",
-                baseColor: new Color(0.92f, 0.94f, 0.98f, 1f),
-                albedo: LoadTex("Metal_Albedo.png"),
-                normal: LoadTex("Metal_Normal.png"),
-                bumpScale: 1.2f,
-                metallicGloss: LoadTex("Metal_MetallicSmoothness.png"),
+                baseColor: new Color(0.76f, 0.78f, 0.82f, 1f),
+                albedo: LoadReal("MetalPlate02/metal_plate_02_diff_2k.jpg") ?? LoadTex("Metal_Albedo.png"),
+                normal: LoadReal("MetalPlate02/metal_plate_02_nor_gl_2k.jpg") ?? LoadTex("Metal_Normal.png"),
+                bumpScale: 1.15f,
+                metallicGloss: LoadReal("MetalPlate02/metal_plate_02_metal_smooth_2k.png") ?? LoadTex("Metal_MetallicSmoothness.png"),
                 metallic: 1.0f,
                 smoothness: 1.0f,
                 emissionMap: null,
@@ -154,33 +165,33 @@ namespace AeroplaneChess.Editor
                 emissionColor: new Color(2.6f, 1.65f, 0.45f));
 
             mats["RacerBodyMat"] = CreateOrUpdateLitMat(urpLit, "RacerBodyMat",
-                baseColor: new Color(0.84f, 0.16f, 0.22f, 1f),
-                albedo: LoadTex("Racer_Albedo.png"),
-                normal: LoadTex("Racer_Normal.png"),
-                bumpScale: 1.1f,
-                metallicGloss: LoadTex("Racer_MetallicSmoothness.png"),
-                metallic: 1.0f,
-                smoothness: 1.0f,
+                baseColor: new Color(0.78f, 0.09f, 0.12f, 1f),
+                albedo: null,
+                normal: null,
+                bumpScale: 1.0f,
+                metallicGloss: null,
+                metallic: 0.84f,
+                smoothness: 0.94f,
                 emissionMap: null,
                 emissionColor: Color.black);
 
             mats["RacerCarbonMat"] = CreateOrUpdateLitMat(urpLit, "RacerCarbonMat",
-                baseColor: new Color(0.18f, 0.19f, 0.22f, 1f),
-                albedo: LoadTex("Racer_Albedo.png"),
-                normal: LoadTex("Racer_Normal.png"),
-                bumpScale: 1.15f,
-                metallicGloss: LoadTex("Racer_MetallicSmoothness.png"),
-                metallic: 0.85f,
-                smoothness: 0.82f,
+                baseColor: new Color(0.08f, 0.09f, 0.11f, 1f),
+                albedo: LoadReal("MetalPlate02/metal_plate_02_diff_2k.jpg"),
+                normal: LoadReal("MetalPlate02/metal_plate_02_nor_gl_2k.jpg"),
+                bumpScale: 0.55f,
+                metallicGloss: null,
+                metallic: 0.55f,
+                smoothness: 0.72f,
                 emissionMap: null,
                 emissionColor: Color.black);
 
             mats["RacerCanopyMat"] = CreateOrUpdateLitMat(urpLit, "RacerCanopyMat",
-                baseColor: new Color(0.05f, 0.12f, 0.18f, 1f),
+                baseColor: new Color(0.02f, 0.03f, 0.05f, 1f),
                 albedo: null, normal: null, bumpScale: 1f, metallicGloss: null,
-                metallic: 0.90f, smoothness: 0.95f,
+                metallic: 0.18f, smoothness: 0.98f,
                 emissionMap: null,
-                emissionColor: new Color(0.04f, 0.12f, 0.18f));
+                emissionColor: Color.black);
 
             mats["RacerThrusterMat"] = CreateOrUpdateLitMat(urpLit, "RacerThrusterMat",
                 baseColor: new Color(0.22f, 0.94f, 1.0f, 1f),

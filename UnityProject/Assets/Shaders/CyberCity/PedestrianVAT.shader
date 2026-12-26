@@ -218,26 +218,33 @@ Shader "CyberCity/PedestrianVAT"
                 half3 albedo = texCol.rgb * _BaseColor.rgb * instColor.rgb;
 
                 half3 emitTex = SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, input.uv).rgb;
-                half3 emission = emitTex * _EmissionColor.rgb * emitTint.rgb * 2.2h;
+                half3 emission = emitTex * _EmissionColor.rgb * emitTint.rgb * 0.25h;
 
                 half3 normalWS = normalize(input.normalWS);
-                half3 viewDirWS = normalize(GetWorldSpaceViewDir(input.positionWS));
 
-                Light mainLight = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
-                half NdotL = saturate(dot(normalWS, mainLight.direction));
-                half3 diffuse = albedo * mainLight.color * (NdotL * mainLight.shadowAttenuation);
+                InputData inputData = (InputData)0;
+                inputData.positionWS = input.positionWS;
+                inputData.normalWS = normalWS;
+                inputData.viewDirectionWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
+                inputData.shadowCoord = TransformWorldToShadowCoord(input.positionWS);
+                inputData.fogCoord = InitializeInputDataFog(float4(input.positionWS, 1.0), input.fogFactor);
+                inputData.bakedGI = SampleSH(normalWS);
+                inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
+                inputData.shadowMask = half4(1.0h, 1.0h, 1.0h, 1.0h);
 
-                // Ambient SH + cyberpunk rim light
-                half3 ambient = SampleSH(normalWS) * albedo * 1.15h;
-                half3 halfDir = normalize(mainLight.direction + viewDirWS);
-                half spec = pow(saturate(dot(normalWS, halfDir)), lerp(8.0h, 64.0h, _Smoothness));
-                half3 specular = mainLight.color * spec * lerp(0.08h, 0.75h, _Metallic) * NdotL;
-                half rim = pow(1.0h - saturate(dot(normalWS, viewDirWS)), 3.0h);
-                half3 rimCol = emitTint.rgb * rim * 0.35h;
+                SurfaceData surfaceData = (SurfaceData)0;
+                surfaceData.albedo = albedo;
+                surfaceData.metallic = (half)_Metallic * 0.35h;
+                surfaceData.specular = half3(0.0h, 0.0h, 0.0h);
+                surfaceData.smoothness = (half)_Smoothness * 0.55h;
+                surfaceData.normalTS = half3(0.0h, 0.0h, 1.0h);
+                surfaceData.emission = emission;
+                surfaceData.occlusion = 1.0h;
+                surfaceData.alpha = 1.0h;
 
-                half3 color = ambient + diffuse + specular + emission + rimCol;
-                color = MixFog(color, input.fogFactor);
-                return half4(color, 1.0h);
+                half4 color = UniversalFragmentPBR(inputData, surfaceData);
+                color.rgb = MixFog(color.rgb, inputData.fogCoord);
+                return color;
             }
             ENDHLSL
         }
