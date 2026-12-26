@@ -39,14 +39,13 @@ namespace AeroplaneChess.Tests.PlayMode
                     $"Renderer {r.name} is using pink error shader!");
             }
 
-            // Drive with the default AI autopilot on real fixed updates so the chase camera matches Play Mode.
+            // Enable autopilot and advance across real frames so TrailRenderer draws smooth curved trails
             controller.EnablePlayerDemoPilot(true);
-            Time.captureDeltaTime = Time.fixedDeltaTime;
-            for (int i = 0; i < 180; i++)
+            for (int i = 0; i < 36; i++)
             {
-                yield return new WaitForFixedUpdate();
+                controller.StepSimulation(0.04f);
+                yield return null;
             }
-            Time.captureDeltaTime = 0f;
             yield return null;
             Canvas.ForceUpdateCanvases();
             yield return null;
@@ -97,54 +96,6 @@ namespace AeroplaneChess.Tests.PlayMode
             Assert.IsTrue(File.Exists(outPath), $"Preview PNG was not created at {outPath}");
             Assert.Greater(new FileInfo(outPath).Length, 30000, "Preview PNG should not be empty/blank");
             Debug.Log($"[RingRaceVisualTest] Saved rendered preview to {outPath}");
-
-            var env = GameObject.Find("SkyGardenScenery_Blender");
-            Assert.IsNotNull(env, "Sky Garden scenery missing");
-            Assert.IsNotNull(env.transform.Find("FloatingIslands"), "FloatingIslands missing from Sky Garden");
-            Assert.IsNotNull(env.transform.Find("GardenFoliage"), "GardenFoliage missing from Sky Garden");
-
-            var overviewGo = new GameObject("SkyGardenOverviewCamera", typeof(Camera));
-            var overview = overviewGo.GetComponent<Camera>();
-            overview.CopyFrom(cam);
-            overview.fieldOfView = 52f;
-            overview.farClipPlane = 3200f;
-            overview.transform.position = new Vector3(260f, 110f, -280f);
-            overview.transform.LookAt(new Vector3(0f, 10f, 0f), Vector3.up);
-            SaveCameraPng(overview, Path.GetFullPath(Path.Combine(Application.dataPath, "..", "sky_garden_overview_preview.png")));
-
-            if (controller.PlayerRacer != null)
-            {
-                Transform pt = controller.PlayerRacer.transform;
-                overview.fieldOfView = 48f;
-                overview.transform.position = pt.position - pt.forward * 7.5f + pt.up * 2.4f + pt.right * 3.2f;
-                overview.transform.LookAt(pt.position + pt.up * 0.6f, pt.up);
-                SaveCameraPng(overview, Path.GetFullPath(Path.Combine(Application.dataPath, "..", "sky_garden_chase_close_preview.png")));
-            }
-
-            Object.Destroy(overviewGo);
-        }
-
-        private static void SaveCameraPng(Camera cam, string outPath)
-        {
-            const int width = 1920;
-            const int height = 1080;
-            var rt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
-            var prevTarget = cam.targetTexture;
-            var prevActive = RenderTexture.active;
-            cam.targetTexture = rt;
-            cam.Render();
-            RenderTexture.active = rt;
-            var tex = new Texture2D(width, height, TextureFormat.RGB24, false);
-            tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
-            tex.Apply();
-            cam.targetTexture = prevTarget;
-            RenderTexture.active = prevActive;
-            rt.Release();
-            Object.Destroy(rt);
-            File.WriteAllBytes(outPath, tex.EncodeToPNG());
-            Object.Destroy(tex);
-            Assert.IsTrue(File.Exists(outPath), $"Preview PNG was not created at {outPath}");
-            Assert.Greater(new FileInfo(outPath).Length, 30000, "Preview PNG should not be empty/blank");
         }
     }
 }

@@ -20,9 +20,10 @@ namespace RingRace.Unity
 
     /// <summary>
     /// 100% Unified Blender Environment Loader:
-    /// Instantiates Assets/Resources/RingRace/VineRingEnvironment.prefab (Sky Garden track plus
-    /// decorative floating islands, giant vines, foliage, and mechanical rings) and wires
-    /// MeshColliders only onto the drivable road meshes and guardrails.
+    /// Instantiates Assets/Resources/RingRace/VineRingEnvironment.prefab (containing RoadDeck,
+    /// Guardrails, RollerCoasterLoops, ShortcutBridges, JumpRamps, ForkSignposts, VineTrunksAndRoots,
+    /// MegastructureRing, RingCenterCore, StartGantry, BoostPads, and OrbitalStarfield — ZERO Unity primitives!)
+    /// and wires up Track/Wall MeshColliders for real Rigidbody vehicle physics.
     /// </summary>
     public sealed class VineRingTrackBuilder
     {
@@ -92,45 +93,10 @@ namespace RingRace.Unity
                 if (mf != null && mc.sharedMesh == null) mc.sharedMesh = mf.sharedMesh;
             }
 
-            HideLegacyDecor(envObj.transform);
-
-            var sceneryPrefab = Resources.Load<GameObject>("RingRace/SkyGardenScenery");
-            if (sceneryPrefab != null)
-            {
-                var sceneryObj = Object.Instantiate(sceneryPrefab, root.transform, false);
-                sceneryObj.name = "SkyGardenScenery_Blender";
-                foreach (var col in sceneryObj.GetComponentsInChildren<Collider>(true))
-                {
-                    Object.Destroy(col);
-                }
-
-                Transform gardenCore = sceneryObj.transform.Find("RingCenterCore");
-                if (gardenCore != null) CenterCoreTransform = gardenCore;
-            }
-
-            if (CenterCoreTransform == null)
-            {
-                Transform core = envObj.transform.Find("RingCenterCore");
-                if (core != null) CenterCoreTransform = core;
-            }
+            Transform core = envObj.transform.Find("RingCenterCore");
+            if (core != null) CenterCoreTransform = core;
 
             return root;
-        }
-
-        private static void HideLegacyDecor(Transform envRoot)
-        {
-            string[] legacy =
-            {
-                "VineTrunksAndRoots",
-                "MegastructureRing",
-                "RingCenterCore",
-                "OrbitalStarfield",
-            };
-            foreach (string name in legacy)
-            {
-                Transform child = envRoot.Find(name);
-                if (child != null) child.gameObject.SetActive(false);
-            }
         }
 
         private void PopulateBoostPadInfos(VineRingSpline spline, TrackGraph graph)

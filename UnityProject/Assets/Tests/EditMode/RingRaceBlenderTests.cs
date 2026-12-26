@@ -11,13 +11,11 @@ namespace AeroplaneChess.Tests.EditMode
         public void BlenderAssets_LoadWithValidPbrUrpMaterials()
         {
             var env = Resources.Load<GameObject>("RingRace/VineRingEnvironment");
-            var scenery = Resources.Load<GameObject>("RingRace/SkyGardenScenery");
             var racer = Resources.Load<GameObject>("RingRace/HoverRacer");
             Assert.IsNotNull(env, "VineRingEnvironment prefab must exist in Assets/Resources/RingRace");
-            Assert.IsNotNull(scenery, "SkyGardenScenery prefab must exist in Assets/Resources/RingRace");
             Assert.IsNotNull(racer, "HoverRacer prefab must exist in Assets/Resources/RingRace");
 
-            foreach (var root in new[] { env, scenery, racer })
+            foreach (var root in new[] { env, racer })
             {
                 var renderers = root.GetComponentsInChildren<MeshRenderer>(true);
                 Assert.Greater(renderers.Length, 0, $"{root.name} must have MeshRenderers");
@@ -115,26 +113,6 @@ namespace AeroplaneChess.Tests.EditMode
                 "StartGantry",
                 "BoostPads",
             };
-
-            var scenery = Resources.Load<GameObject>("RingRace/SkyGardenScenery");
-            Assert.IsNotNull(scenery, "SkyGardenScenery prefab must exist in Assets/Resources/RingRace");
-            string[] gardenMeshes =
-            {
-                "FloatingIslands",
-                "GardenFoliage",
-                "VineTrunksAndRoots",
-                "MegastructureRing",
-                "InnerGardenIsles",
-                "NearTrackGardens",
-            };
-            foreach (string childName in gardenMeshes)
-            {
-                Transform child = scenery.transform.Find(childName);
-                Assert.IsNotNull(child, $"Sky Garden mesh '{childName}' missing from SkyGardenScenery.prefab");
-                var gardenMf = child.GetComponent<MeshFilter>();
-                Assert.IsNotNull(gardenMf?.sharedMesh, $"MeshFilter/Mesh missing on {childName}");
-                Assert.Greater(gardenMf.sharedMesh.vertexCount, 20, $"{childName} mesh is unexpectedly empty");
-            }
 
             foreach (string childName in requiredMeshes)
             {
