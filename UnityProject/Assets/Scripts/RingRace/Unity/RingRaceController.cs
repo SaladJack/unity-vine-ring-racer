@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using RingRace.Core;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
 
 namespace RingRace.Unity
 {
@@ -32,6 +33,10 @@ namespace RingRace.Unity
 
         private void Start()
         {
+            if (Application.isMobilePlatform)
+            {
+                Application.targetFrameRate = 60;
+            }
             BootstrapRace();
         }
 
@@ -56,10 +61,26 @@ namespace RingRace.Unity
             Hud.BuildUI();
             Hud.OnRestartRequested += RestartRace;
             Hud.OnAutopilotToggleRequested += ToggleAutopilot;
+            Hud.OnResetRequested += HandleResetRequested;
+            Hud.OnSwitchSceneRequested += SwitchToAeroplaneChessScene;
             Hud.SetAutopilotState(Autopilot.Enabled);
 
             SpawnRacers();
             _isBootstrapped = true;
+        }
+
+        private void HandleResetRequested()
+        {
+            if (PlayerRacer != null)
+            {
+                Hud?.TouchInput?.ConsumeReset();
+                PlayerRacer.ResetToCenterline();
+            }
+        }
+
+        private void SwitchToAeroplaneChessScene()
+        {
+            SceneManager.LoadScene("MainGame");
         }
 
         public void RestartRace()
@@ -107,6 +128,11 @@ namespace RingRace.Unity
 
             if (PlayerRacer != null)
             {
+                if (Autopilot.Enabled && Hud?.TouchInput != null && Hud.TouchInput.HasManualDrivingInput)
+                {
+                    SetAutopilot(false);
+                }
+
                 PlayerRacer.UseExternalControl = Autopilot.Enabled;
                 if (Autopilot.Enabled && _playerAutopilotDriver != null)
                 {
@@ -185,6 +211,11 @@ namespace RingRace.Unity
             _playerAutopilotDriver = PlayerRacer.gameObject.AddComponent<AntiGravityAI>();
             _playerAutopilotDriver.Initialize(PlayerRacer, Graph, _trackBuilder.BoostPads, 0f, 0.4f, true, true, _racers);
             PlayerRacer.UseExternalControl = Autopilot.Enabled;
+            if (Hud != null)
+            {
+                Hud.TouchInput.Clear();
+                PlayerRacer.TouchInput = Hud.TouchInput;
+            }
 
             // 3 AI Rivals splitting across Main & Shortcut routes!
             var aiConfigs = new[]

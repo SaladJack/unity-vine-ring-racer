@@ -49,6 +49,7 @@ namespace RingRace.Unity
 
         public Rigidbody Body => _rb;
         public bool UseExternalControl { get; set; }
+        public MobileDrivingInputState TouchInput { get; set; }
 
         private VineRingSpline _spline;
         private TrackGraph _graph;
@@ -566,20 +567,33 @@ namespace RingRace.Unity
 
         private void ReadPlayerInput(out float throttle, out float steer, out bool boost, out bool reset)
         {
-            throttle = 0f;
-            steer = 0f;
-            boost = false;
-            reset = false;
+            float kbThrottle = 0f;
+            float kbSteer = 0f;
+            bool kbBoost = false;
+            bool kbReset = false;
 
             var kb = Keyboard.current;
-            if (kb == null) return;
+            if (kb != null)
+            {
+                if (kb.wKey.isPressed || kb.upArrowKey.isPressed) kbThrottle += 1f;
+                if (kb.sKey.isPressed || kb.downArrowKey.isPressed) kbThrottle -= 1f;
+                if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) kbSteer += 1f;
+                if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) kbSteer -= 1f;
+                kbBoost = kb.spaceKey.isPressed || kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
+                kbReset = kb.rKey.wasPressedThisFrame;
+            }
 
-            if (kb.wKey.isPressed || kb.upArrowKey.isPressed) throttle += 1f;
-            if (kb.sKey.isPressed || kb.downArrowKey.isPressed) throttle -= 1f;
-            if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) steer += 1f;
-            if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) steer -= 1f;
-            boost = kb.spaceKey.isPressed || kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
-            reset = kb.rKey.wasPressedThisFrame;
+            if (TouchInput != null)
+            {
+                TouchInput.CombineWithKeyboard(kbThrottle, kbSteer, kbBoost, kbReset, out throttle, out steer, out boost, out reset);
+            }
+            else
+            {
+                throttle = kbThrottle;
+                steer = kbSteer;
+                boost = kbBoost;
+                reset = kbReset;
+            }
         }
 
         private void UpdateVisualEffects()
