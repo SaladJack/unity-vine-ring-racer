@@ -1,0 +1,23 @@
+{
+  "name": "AeroplaneChess.Editor",
+  "rootNamespace": "AeroplaneChess.Editor",
+  "references": [
+    "AeroplaneChess.Core",
+    "AeroplaneChess.Unity",
+    "RingRace.Core",
+    "RingRace.Unity",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

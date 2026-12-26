@@ -1,0 +1,26 @@
+{
+  "name": "AeroplaneChess.Tests.PlayMode",
+  "rootNamespace": "AeroplaneChess.Tests.PlayMode",
+  "references": [
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner",
+    "AeroplaneChess.Core",
+    "AeroplaneChess.Unity",
+    "RingRace.Core",
+    "RingRace.Unity",
+    "Unity.RenderPipelines.Universal.Runtime"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
