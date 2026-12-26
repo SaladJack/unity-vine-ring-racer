@@ -28,6 +28,15 @@
 
 中文字体：`UnityProject/Assets/Resources/Fonts/NotoSansCJKsc-*.otf`（Noto Sans CJK SC）。
 
+## 下载 Windows 版 / Download Windows build
+
+版本 **1.0** 的 Windows 64 位可执行包发布在 GitHub Releases：
+
+- 发布页：https://github.com/SaladJack/unity-vine-ring-racer/releases/tag/1.0
+- 文件：`VineRingRacer-1.0-Windows.zip`
+
+解压后双击 `VineRingRacer.exe`。启动后进入反重力赛车，可用 HUD 上的 **切换飞行棋** 进入 2D 飞行棋。
+
 ## 打开工程 / Open
 
 1. 在 Unity Hub 中 **Add → Add project from disk**，选择 `UnityProject/` 目录（需使用 Unity `6000.7.1f1`）。
