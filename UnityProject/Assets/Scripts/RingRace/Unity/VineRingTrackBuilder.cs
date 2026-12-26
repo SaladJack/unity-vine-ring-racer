@@ -68,6 +68,8 @@ namespace RingRace.Unity
 
             var envObj = Object.Instantiate(envPrefab, root.transform, false);
             envObj.name = "VineRingEnvironment_Blender";
+            var starTf = envObj.transform.Find("OrbitalStarfield");
+            if (starTf != null) starTf.gameObject.SetActive(false);
 
             // Configure drivable track MeshColliders on TrackLayer (Layer 8) for 4-corner suspension raycasts!
             foreach (string meshName in DrivableMeshNames)

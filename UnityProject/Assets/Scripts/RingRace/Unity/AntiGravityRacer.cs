@@ -78,8 +78,8 @@ namespace RingRace.Unity
         // 4-Corner Suspension Geometry (local space)
         private static readonly Vector3[] SuspensionCorners =
         {
-            new Vector3(-0.82f, 0.50f,  1.45f), // FL
-            new Vector3( 0.82f, 0.50f,  1.45f), // FR
+            new Vector3(-0.82f, 0.50f,  1.68f), // FL
+            new Vector3( 0.82f, 0.50f,  1.68f), // FR
             new Vector3(-0.86f, 0.50f, -1.45f), // RL
             new Vector3( 0.86f, 0.50f, -1.45f), // RR
         };
@@ -155,7 +155,7 @@ namespace RingRace.Unity
             col.direction = 2; // Z-axis longitudinal capsule
             col.radius = 0.60f;
             col.height = 4.10f;
-            col.center = new Vector3(0f, 1.04f, 0.02f);
+            col.center = new Vector3(0f, 0.86f, 0.02f);
 
             if (_sharedChassisMat == null)
             {
@@ -621,7 +621,7 @@ namespace RingRace.Unity
 
             var modelObj = Instantiate(racerPrefab, transform, false);
             modelObj.name = "HoverRacer_Blender";
-            modelObj.transform.localPosition = Vector3.zero;
+            modelObj.transform.localPosition = new Vector3(0f, -0.34f, 0f);
             modelObj.transform.localRotation = Quaternion.identity;
             modelObj.transform.localScale = Vector3.one;
 
@@ -655,21 +655,8 @@ namespace RingRace.Unity
                 mr.materials = mats;
             }
 
-            // Sleek afterburner trail behind twin rear turbine nozzles
-            var trailObj = new GameObject("JetTrail");
-            trailObj.transform.SetParent(transform, false);
-            trailObj.transform.localPosition = new Vector3(0f, 0.39f, -2.35f);
-            _trail = trailObj.AddComponent<TrailRenderer>();
-            _trail.time = 0.42f;
-            _trail.startWidth = 0.72f;
-            _trail.endWidth = 0.04f;
-            _trail.minVertexDistance = 0.4f;
-            var trailShader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
-            var trailMat = new Material(trailShader);
-            trailMat.SetColor("_BaseColor", new Color(glowColor.r, glowColor.g, glowColor.b, 0.65f));
-            _trail.material = trailMat;
-            _trail.startColor = new Color(glowColor.r, glowColor.g, glowColor.b, 0.72f);
-            _trail.endColor = new Color(glowColor.r, glowColor.g, glowColor.b, 0f);
+            // TrailRenderer disabled for photorealistic supercar look (no rigid neon polylines)
+            _trail = null;
         }
     }
 }

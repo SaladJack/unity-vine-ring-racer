@@ -57,6 +57,28 @@ namespace AeroplaneChess.Tests.PlayMode
             string raceOut = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "cybercity_race_playmode_preview.png"));
             yield return CaptureCameraWithHud(mainCam, raceCtrl.Hud.Canvas, raceOut, city);
 
+            // 1b. Capture low front-3/4 hero close-up of the player supercar resting cleanly on the wet Poly Haven asphalt track
+            if (raceCtrl.PlayerRacer != null)
+            {
+                var heroCamGo = new GameObject("HeroPreviewCamera", typeof(Camera));
+                var heroCam = heroCamGo.GetComponent<Camera>();
+                heroCam.CopyFrom(mainCam);
+                heroCam.fieldOfView = 38f;
+                var heroUrp = heroCamGo.AddComponent<UniversalAdditionalCameraData>();
+                heroUrp.SetRenderer(1);
+                heroUrp.renderPostProcessing = true;
+                heroUrp.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
+
+                Transform pt = raceCtrl.PlayerRacer.transform;
+                heroCam.transform.position = pt.position + pt.forward * 5.0f + pt.right * 2.85f + pt.up * 0.92f;
+                heroCam.transform.LookAt(pt.position + pt.up * 0.22f, pt.up);
+                city.SetViewerOverride(heroCam.transform);
+                city.RenderInstancedNow(heroCam);
+                string heroOut = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "cybercity_hero_car_preview.png"));
+                SaveRenderTexture(heroCam, heroOut);
+                Object.Destroy(heroCamGo);
+            }
+
             // 2. Capture street & intersection close-up verifying near-field physics promotion, traffic lights & VAT pedestrians
             var streetCamGo = new GameObject("StreetPreviewCamera", typeof(Camera));
             var streetCam = streetCamGo.GetComponent<Camera>();
@@ -95,20 +117,7 @@ namespace AeroplaneChess.Tests.PlayMode
             yield return CaptureCameraOnly(streetCam, overviewOut, city);
 
             city.SetViewerOverride(null);
-            // 4. Capture low front-3/4 hero close-up of the player racer on the wet Poly Haven asphalt track
-            var playerRacer = raceCtrl.PlayerRacer;
-            if (playerRacer != null)
-            {
-                yield return null;
-                Transform pt = playerRacer.transform;
-                streetCam.fieldOfView = 42f;
-                streetCam.transform.position = pt.position + pt.forward * 5.2f + pt.right * 2.8f + pt.up * 1.35f;
-                streetCam.transform.LookAt(pt.position + pt.up * 0.50f, pt.up);
-                city.SetViewerOverride(streetCam.transform);
-                city.RenderInstancedNow(streetCam);
-                string heroOut = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "cybercity_hero_car_preview.png"));
-                SaveRenderTexture(streetCam, heroOut);
-            }
+            // (Hero close-up captured in step 1b on clean wet asphalt straightaway)
 
             Object.Destroy(streetCamGo);
 

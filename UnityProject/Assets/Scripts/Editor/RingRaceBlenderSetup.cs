@@ -46,6 +46,14 @@ namespace AeroplaneChess.Editor
                 { "CarbonTrim", mats["RacerCarbonMat"] },
                 { "CanopyGlass", mats["RacerCanopyMat"] },
                 { "HeadlightLED", mats["RacerHeadlightMat"] },
+                { "RacerBodyMat", mats["RacerBodyMat"] },
+                { "RacerCarbonMat", mats["RacerCarbonMat"] },
+                { "RacerCanopyMat", mats["RacerCanopyMat"] },
+                { "RacerHeadlightMat", mats["RacerHeadlightMat"] },
+                { "RacerThrusterMat", mats["RacerThrusterMat"] },
+                { "RacerTireMat", mats["RacerTireMat"] },
+                { "RacerAlloyMat", mats["RacerAlloyMat"] },
+                { "RacerBrakeMat", mats["RacerBrakeMat"] },
                 { "ThrusterGlow", mats["RacerThrusterMat"] },
             });
 
@@ -99,10 +107,10 @@ namespace AeroplaneChess.Editor
             Texture2D LoadReal(string rel) => AssetDatabase.LoadAssetAtPath<Texture2D>($"{realTex}/{rel}");
 
             mats["RoadDeckMat"] = CreateOrUpdateLitMat(urpLit, "RoadDeckMat",
-                baseColor: new Color(0.82f, 0.84f, 0.88f, 1f),
+                baseColor: new Color(0.70f, 0.72f, 0.76f, 1f),
                 albedo: LoadReal("AsphaltTrack/asphalt_track_diff_2k.jpg") ?? LoadTex("Road_Albedo.png"),
                 normal: LoadReal("AsphaltTrack/asphalt_track_nor_gl_2k.jpg") ?? LoadTex("Road_Normal.png"),
-                bumpScale: 1.25f,
+                bumpScale: 2.0f,
                 metallicGloss: LoadReal("AsphaltTrack/asphalt_track_metal_smooth_2k.png") ?? LoadTex("Road_MetallicSmoothness.png"),
                 metallic: 1.0f,
                 smoothness: 1.0f,
@@ -115,7 +123,7 @@ namespace AeroplaneChess.Editor
                 mats["RoadDeckMat"].SetFloat("_OcclusionStrength", 0.85f);
                 mats["RoadDeckMat"].EnableKeyword("_OCCLUSIONMAP");
             }
-            mats["RoadDeckMat"].SetTextureScale("_BaseMap", new Vector2(4f, 6f));
+            mats["RoadDeckMat"].SetTextureScale("_BaseMap", new Vector2(8f, 10f));
 
             mats["VineBarkMat"] = CreateOrUpdateLitMat(urpLit, "VineBarkMat",
                 baseColor: new Color(0.55f, 0.56f, 0.58f, 1f),
@@ -176,15 +184,33 @@ namespace AeroplaneChess.Editor
                 emissionColor: Color.black);
 
             mats["RacerCarbonMat"] = CreateOrUpdateLitMat(urpLit, "RacerCarbonMat",
-                baseColor: new Color(0.08f, 0.09f, 0.11f, 1f),
-                albedo: LoadReal("MetalPlate02/metal_plate_02_diff_2k.jpg"),
-                normal: LoadReal("MetalPlate02/metal_plate_02_nor_gl_2k.jpg"),
-                bumpScale: 0.55f,
+                baseColor: new Color(0.06f, 0.065f, 0.08f, 1f),
+                albedo: null,
+                normal: null,
+                bumpScale: 1.0f,
                 metallicGloss: null,
-                metallic: 0.55f,
-                smoothness: 0.72f,
+                metallic: 0.35f,
+                smoothness: 0.68f,
                 emissionMap: null,
                 emissionColor: Color.black);
+
+            mats["RacerTireMat"] = CreateOrUpdateLitMat(urpLit, "RacerTireMat",
+                baseColor: new Color(0.055f, 0.058f, 0.064f, 1f),
+                albedo: null, normal: null, bumpScale: 1f, metallicGloss: null,
+                metallic: 0.02f, smoothness: 0.24f,
+                emissionMap: null, emissionColor: Color.black);
+
+            mats["RacerAlloyMat"] = CreateOrUpdateLitMat(urpLit, "RacerAlloyMat",
+                baseColor: new Color(0.82f, 0.84f, 0.88f, 1f),
+                albedo: null, normal: null, bumpScale: 1f, metallicGloss: null,
+                metallic: 0.92f, smoothness: 0.86f,
+                emissionMap: null, emissionColor: Color.black);
+
+            mats["RacerBrakeMat"] = CreateOrUpdateLitMat(urpLit, "RacerBrakeMat",
+                baseColor: new Color(0.86f, 0.14f, 0.10f, 1f),
+                albedo: null, normal: null, bumpScale: 1f, metallicGloss: null,
+                metallic: 0.65f, smoothness: 0.82f,
+                emissionMap: null, emissionColor: Color.black);
 
             mats["RacerCanopyMat"] = CreateOrUpdateLitMat(urpLit, "RacerCanopyMat",
                 baseColor: new Color(0.02f, 0.03f, 0.05f, 1f),
@@ -202,15 +228,16 @@ namespace AeroplaneChess.Editor
 
             AssetDatabase.SaveAssets();
             mats["JumpRampMat"] = CreateOrUpdateLitMat(urpLit, "JumpRampMat",
-                baseColor: Color.white,
-                albedo: LoadTex("JumpRamp_Albedo.png"),
-                normal: LoadTex("JumpRamp_Normal.png"),
-                bumpScale: 1.15f,
-                metallicGloss: LoadTex("JumpRamp_MetallicSmoothness.png"),
+                baseColor: new Color(0.72f, 0.74f, 0.78f, 1f),
+                albedo: LoadReal("AsphaltTrack/asphalt_track_diff_2k.jpg") ?? LoadTex("JumpRamp_Albedo.png"),
+                normal: LoadReal("AsphaltTrack/asphalt_track_nor_gl_2k.jpg") ?? LoadTex("JumpRamp_Normal.png"),
+                bumpScale: 1.65f,
+                metallicGloss: LoadReal("AsphaltTrack/asphalt_track_metal_smooth_2k.png") ?? LoadTex("JumpRamp_MetallicSmoothness.png"),
                 metallic: 1.0f,
                 smoothness: 1.0f,
                 emissionMap: LoadTex("JumpRamp_Emission.png"),
-                emissionColor: new Color(2.4f, 1.7f, 0.35f));
+                emissionColor: new Color(1.35f, 0.92f, 0.24f));
+            mats["JumpRampMat"].SetTextureScale("_BaseMap", new Vector2(4f, 5f));
 
             mats["ShortcutGlowMat"] = CreateOrUpdateLitMat(urpLit, "ShortcutGlowMat",
                 baseColor: new Color(0.25f, 1.0f, 0.58f, 1f),

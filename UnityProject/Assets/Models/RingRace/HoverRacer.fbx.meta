@@ -27,6 +27,46 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: RacerAlloyMat
+    second: {fileID: 2100000, guid: 827e066efcc136c04adc53bc7f742659, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: RacerBodyMat
+    second: {fileID: 2100000, guid: 18e23d4438145f85bbcdd2fd6dfba0d0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: RacerBrakeMat
+    second: {fileID: 2100000, guid: 7a069a10fd07ea626bb0c01a85bfca19, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: RacerCanopyMat
+    second: {fileID: 2100000, guid: 4a09dbfc07f75307db9ace275e9f2324, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: RacerCarbonMat
+    second: {fileID: 2100000, guid: 0856a81f40bd48685b907a25b6372c83, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: RacerHeadlightMat
+    second: {fileID: 2100000, guid: a582579ade7a54a2880ce6da12c0ff4d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: RacerThrusterMat
+    second: {fileID: 2100000, guid: 07d5e72e5b6b6d159869e30b853f2026, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: RacerTireMat
+    second: {fileID: 2100000, guid: 8d9c7967b58e294f293498ed76b6af5d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: ThrusterGlow
     second: {fileID: 2100000, guid: 07d5e72e5b6b6d159869e30b853f2026, type: 2}
   materials:

@@ -557,7 +557,25 @@ namespace AeroplaneChess.Editor
             float gy = CyberCityLayoutSpec.GroundY;
 
             // Ground plane slab (uses Road_StraightSegment scaled underneath city blocks so no void gaps exist)
-            var groundBase = Spawn(strTile, roadGroup, new Vector3(0f, gy - 0.5f, 0f), Quaternion.identity, new Vector3(58f, 1.0f, 44f));
+            var groundBase = Spawn(strTile, roadGroup, new Vector3(0f, gy - 0.55f, 0f), Quaternion.identity, new Vector3(280f, 1.0f, 280f));
+            if (groundBase != null)
+            {
+                var darkGroundMat = MakeRealisticLit(
+                    Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"),
+                    "CityGroundBaseMat",
+                    new Color(0.20f, 0.23f, 0.29f),
+                    $"{RealisticTexDir}/Asphalt05/asphalt_05_diff_2k.jpg",
+                    $"{RealisticTexDir}/Asphalt05/asphalt_05_nor_gl_2k.jpg",
+                    $"{RealisticTexDir}/Asphalt05/asphalt_05_metal_smooth_2k.png",
+                    null, null, Color.black, 1.0f, 1.0f, 0.8f);
+                darkGroundMat.SetTextureScale("_BaseMap", new Vector2(120f, 120f));
+                foreach (var mr in groundBase.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    var ms = new Material[mr.sharedMaterials.Length];
+                    for (int k = 0; k < ms.Length; k++) ms[k] = darkGroundMat;
+                    mr.sharedMaterials = ms;
+                }
+            }
             if (groundBase != null)
             {
                 groundBase.name = "CityGroundBaseSlab";

@@ -87,8 +87,8 @@ namespace AeroplaneChess.Editor
                         // Realistic twilight atmospheric horizon fog matching Shanghai Bund HDRI horizon
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = new Color(0.062f, 0.078f, 0.118f, 1f);
-            RenderSettings.fogDensity = 0.00045f;
+            RenderSettings.fogColor = new Color(0.042f, 0.056f, 0.092f, 1f);
+            RenderSettings.fogDensity = 0.00068f;
 
             // Global URP Post-Processing Volume (ACES Tonemapping + Natural Bloom + Color Grading + Subtle Vignette)
             var profile = EnsureVolumeProfile();
