@@ -44,7 +44,7 @@
 ## 场景 2：反重力大圆环树藤赛车 / Anti-Gravity Giant Vine Ring Racer
 
 - 场景：`UnityProject/Assets/Scenes/AntiGravityRingRace.unity`
-- 半径 150 m 的竖直巨型圆环，重力方向始终**离心向外**，赛车沿圆环内壁 360° 行驶（顶部倒挂贴壁）；赛道沿内壁左右蜿蜒、高低起伏，呈树藤造型。
+- 美术主题为「空中花园」：晴空、浮岛、巨藤、青铜机械环与浅色赛道。半径 150 m 的竖直巨型圆环，重力方向始终**离心向外**，赛车沿圆环内壁 360° 行驶（顶部倒挂贴壁）；赛道沿内壁左右蜿蜒、高低起伏。
 - **真实物理**：1200 kg `Rigidbody` + 四角 Raycast 弹簧阻尼悬挂，作用在 Blender 赛道 `MeshCollider` 上；接地时有自适应下压力以贴过大回环，腾空后走真实抛物线。
 - **过山车式大回环**：2 座 360° 竖直大回环（主赛道 `t = 0.285` 与 `t = 0.740`）。
 - **分叉抄近道**：2 处分叉（左「翡翠藤桥近道」、右「穹顶捷径桥」），玩家可自行选路，所有分叉最终汇合回唯一的起终点龙门。
@@ -62,13 +62,16 @@
 | 文件 | 说明 |
 | --- | --- |
 | `BlenderAssets/VineRingScene.blend` | 完整赛道场景与高精度超跑的 Blender 源工程 |
+| `BlenderAssets/SkyGardenScene.blend` | 空中花园美术重制后的 Blender 源工程 |
 | `BlenderAssets/generate_vine_ring.py` | 程序化生成大圆环树藤赛道、大回环、分叉近道、跳台、赛车并导出 FBX |
+| `BlenderAssets/generate_sky_garden.py` | 保留可行驶碰撞网格，用 Blender 重建空中花园浮岛、巨藤、植被与机械环 |
 | `BlenderAssets/generate_pbr_textures.py` | 生成写实 PBR 贴图（Albedo / Normal / MetallicSmoothness / Emission） |
 | `BlenderAssets/racer_blender_check.png` | Blender 中的赛车检查渲染 |
 
 导出结果已包含在 Unity 工程中：
 
 - `UnityProject/Assets/Models/RingRace/VineRingEnvironment.fbx`
+- `UnityProject/Assets/Models/RingRace/SkyGardenScenery.fbx`
 - `UnityProject/Assets/Models/RingRace/HoverRacer.fbx`
 - `UnityProject/Assets/Textures/RingRace/*.png`
 
@@ -77,6 +80,7 @@
 ```bash
 blender -b --python BlenderAssets/generate_pbr_textures.py
 blender -b --python BlenderAssets/generate_vine_ring.py
+blender -b --python BlenderAssets/generate_sky_garden.py
 ```
 
 ## 运行测试 / Tests

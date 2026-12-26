@@ -276,9 +276,9 @@ namespace RingRace.Unity
             cam.orthographic = false;
             cam.fieldOfView = 65f;
             cam.nearClipPlane = 0.3f;
-            cam.farClipPlane = 2400f;
-            cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.024f, 0.036f, 0.088f, 1f);
+            cam.farClipPlane = 3200f;
+            cam.clearFlags = CameraClearFlags.Skybox;
+            cam.backgroundColor = new Color(0.42f, 0.74f, 0.88f, 1f);
 
             var urpCamData = cam.GetComponent<UniversalAdditionalCameraData>();
             if (urpCamData == null) urpCamData = cam.gameObject.AddComponent<UniversalAdditionalCameraData>();
@@ -289,20 +289,48 @@ namespace RingRace.Unity
             ChaseCamera = cam.GetComponent<RingChaseCamera>();
             if (ChaseCamera == null) ChaseCamera = cam.gameObject.AddComponent<RingChaseCamera>();
 
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.24f, 0.32f, 0.44f, 1f);
-            RenderSettings.ambientEquatorColor = new Color(0.16f, 0.20f, 0.24f, 1f);
-            RenderSettings.ambientGroundColor = new Color(0.08f, 0.10f, 0.12f, 1f);
-
-            if (FindAnyObjectByType<Light>() == null)
+            if (RenderSettings.skybox == null)
             {
-                var lightObj = new GameObject("Directional Light");
-                var dirLight = lightObj.AddComponent<Light>();
-                dirLight.type = LightType.Directional;
-                dirLight.color = new Color(0.92f, 0.96f, 1.0f);
-                dirLight.intensity = 1.6f;
-                lightObj.transform.rotation = Quaternion.Euler(42f, -35f, 0f);
+                Shader sky = Shader.Find("Skybox/Procedural");
+                if (sky != null)
+                {
+                    var skyMat = new Material(sky);
+                    if (skyMat.HasProperty("_SkyTint")) skyMat.SetColor("_SkyTint", new Color(0.42f, 0.68f, 0.86f));
+                    if (skyMat.HasProperty("_GroundColor")) skyMat.SetColor("_GroundColor", new Color(0.55f, 0.74f, 0.78f));
+                    if (skyMat.HasProperty("_AtmosphereThickness")) skyMat.SetFloat("_AtmosphereThickness", 0.85f);
+                    if (skyMat.HasProperty("_Exposure")) skyMat.SetFloat("_Exposure", 1.25f);
+                    RenderSettings.skybox = skyMat;
+                }
             }
+
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.52f, 0.76f, 0.90f, 1f);
+            RenderSettings.ambientEquatorColor = new Color(0.46f, 0.62f, 0.48f, 1f);
+            RenderSettings.ambientGroundColor = new Color(0.22f, 0.28f, 0.20f, 1f);
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogColor = new Color(0.62f, 0.82f, 0.88f, 1f);
+            RenderSettings.fogDensity = 0.00028f;
+
+            Light sun = null;
+            foreach (var light in FindObjectsByType<Light>())
+            {
+                if (light.type == LightType.Directional)
+                {
+                    sun = light;
+                    break;
+                }
+            }
+            if (sun == null)
+            {
+                var lightObj = new GameObject("Sky Garden Sun");
+                sun = lightObj.AddComponent<Light>();
+                sun.type = LightType.Directional;
+            }
+            sun.color = new Color(1.0f, 0.96f, 0.86f);
+            sun.intensity = 1.85f;
+            sun.shadows = LightShadows.Soft;
+            sun.transform.rotation = Quaternion.Euler(48f, -28f, 0f);
         }
     }
 }

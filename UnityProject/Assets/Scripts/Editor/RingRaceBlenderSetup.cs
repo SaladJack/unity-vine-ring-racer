@@ -15,8 +15,10 @@ namespace AeroplaneChess.Editor
         private const string ResourcesDir = "Assets/Resources/RingRace";
 
         private const string EnvFbxPath = ModelsDir + "/VineRingEnvironment.fbx";
+        private const string SceneryFbxPath = ModelsDir + "/SkyGardenScenery.fbx";
         private const string RacerFbxPath = ModelsDir + "/HoverRacer.fbx";
         private const string EnvPrefabPath = ResourcesDir + "/VineRingEnvironment.prefab";
+        private const string SceneryPrefabPath = ResourcesDir + "/SkyGardenScenery.prefab";
         private const string RacerPrefabPath = ResourcesDir + "/HoverRacer.prefab";
 
         [MenuItem("RingRace/Setup Blender PBR Assets & Scene")]
@@ -40,6 +42,24 @@ namespace AeroplaneChess.Editor
                 { "ShortcutGlowMat", mats["ShortcutGlowMat"] },
                 { "CoreGlowMat", mats["CoreGlowMat"] },
             });
+            if (File.Exists(SceneryFbxPath))
+            {
+                ConfigureFbxAndRemap(SceneryFbxPath, new Dictionary<string, Material>
+                {
+                    { "RoadDeckMat", mats["RoadDeckMat"] },
+                    { "VineBarkMat", mats["VineBarkMat"] },
+                    { "MetalTrussMat", mats["MetalTrussMat"] },
+                    { "BoostPadMat", mats["BoostPadMat"] },
+                    { "JumpRampMat", mats["JumpRampMat"] },
+                    { "GuideLightMat", mats["GuideLightMat"] },
+                    { "ShortcutGlowMat", mats["ShortcutGlowMat"] },
+                    { "CoreGlowMat", mats["CoreGlowMat"] },
+                    { "GardenLeafMat", mats["GardenLeafMat"] },
+                    { "GardenStoneMat", mats["GardenStoneMat"] },
+                    { "GardenBronzeMat", mats["GardenBronzeMat"] },
+                    { "GardenWaterMat", mats["GardenWaterMat"] },
+                });
+            }
             ConfigureFbxAndRemap(RacerFbxPath, new Dictionary<string, Material>
             {
                 { "BodyPaint", mats["RacerBodyMat"] },
@@ -50,6 +70,7 @@ namespace AeroplaneChess.Editor
             });
 
             BuildEnvironmentPrefab(mats);
+            BuildSceneryPrefab();
             BuildRacerPrefab(mats);
 
             RingRaceSceneBuilder.BuildScene();
@@ -99,43 +120,35 @@ namespace AeroplaneChess.Editor
             Texture2D LoadReal(string rel) => AssetDatabase.LoadAssetAtPath<Texture2D>($"{realTex}/{rel}");
 
             mats["RoadDeckMat"] = CreateOrUpdateLitMat(urpLit, "RoadDeckMat",
-                baseColor: new Color(0.82f, 0.84f, 0.88f, 1f),
-                albedo: LoadReal("AsphaltTrack/asphalt_track_diff_2k.jpg") ?? LoadTex("Road_Albedo.png"),
-                normal: LoadReal("AsphaltTrack/asphalt_track_nor_gl_2k.jpg") ?? LoadTex("Road_Normal.png"),
-                bumpScale: 1.25f,
-                metallicGloss: LoadReal("AsphaltTrack/asphalt_track_metal_smooth_2k.png") ?? LoadTex("Road_MetallicSmoothness.png"),
-                metallic: 1.0f,
-                smoothness: 1.0f,
+                baseColor: new Color(0.90f, 0.91f, 0.86f, 1f),
+                albedo: null,
+                normal: LoadTex("Road_Normal.png"),
+                bumpScale: 0.22f,
+                metallicGloss: null,
+                metallic: 0.12f,
+                smoothness: 0.48f,
                 emissionMap: null,
                 emissionColor: Color.black);
-            var roadAo = LoadReal("AsphaltTrack/asphalt_track_ao_2k.jpg");
-            if (roadAo != null && mats["RoadDeckMat"].HasProperty("_OcclusionMap"))
-            {
-                mats["RoadDeckMat"].SetTexture("_OcclusionMap", roadAo);
-                mats["RoadDeckMat"].SetFloat("_OcclusionStrength", 0.85f);
-                mats["RoadDeckMat"].EnableKeyword("_OCCLUSIONMAP");
-            }
-            mats["RoadDeckMat"].SetTextureScale("_BaseMap", new Vector2(4f, 6f));
 
             mats["VineBarkMat"] = CreateOrUpdateLitMat(urpLit, "VineBarkMat",
-                baseColor: new Color(0.55f, 0.56f, 0.58f, 1f),
-                albedo: LoadReal("BrushedConcrete/brushed_concrete_diff_2k.jpg") ?? LoadTex("Bark_Albedo.png"),
-                normal: LoadReal("BrushedConcrete/brushed_concrete_nor_gl_2k.jpg") ?? LoadTex("Bark_Normal.png"),
-                bumpScale: 1.35f,
-                metallicGloss: LoadReal("BrushedConcrete/brushed_concrete_metal_smooth_2k.png") ?? LoadTex("Bark_MetallicSmoothness.png"),
-                metallic: 1.0f,
-                smoothness: 1.0f,
+                baseColor: new Color(0.24f, 0.50f, 0.18f, 1f),
+                albedo: null,
+                normal: LoadTex("Bark_Normal.png"),
+                bumpScale: 0.70f,
+                metallicGloss: null,
+                metallic: 0.04f,
+                smoothness: 0.28f,
                 emissionMap: null,
                 emissionColor: Color.black);
 
             mats["MetalTrussMat"] = CreateOrUpdateLitMat(urpLit, "MetalTrussMat",
-                baseColor: new Color(0.76f, 0.78f, 0.82f, 1f),
-                albedo: LoadReal("MetalPlate02/metal_plate_02_diff_2k.jpg") ?? LoadTex("Metal_Albedo.png"),
-                normal: LoadReal("MetalPlate02/metal_plate_02_nor_gl_2k.jpg") ?? LoadTex("Metal_Normal.png"),
-                bumpScale: 1.15f,
-                metallicGloss: LoadReal("MetalPlate02/metal_plate_02_metal_smooth_2k.png") ?? LoadTex("Metal_MetallicSmoothness.png"),
-                metallic: 1.0f,
-                smoothness: 1.0f,
+                baseColor: new Color(0.72f, 0.54f, 0.28f, 1f),
+                albedo: null,
+                normal: LoadTex("Metal_Normal.png"),
+                bumpScale: 0.40f,
+                metallicGloss: null,
+                metallic: 0.82f,
+                smoothness: 0.62f,
                 emissionMap: null,
                 emissionColor: Color.black);
 
@@ -237,6 +250,31 @@ namespace AeroplaneChess.Editor
                 emissionMap: null,
                 emissionColor: Color.black);
 
+            mats["GardenLeafMat"] = CreateOrUpdateLitMat(urpLit, "GardenLeafMat",
+                baseColor: new Color(0.20f, 0.62f, 0.28f, 1f),
+                albedo: null, normal: null, bumpScale: 1f, metallicGloss: null,
+                metallic: 0.02f, smoothness: 0.34f,
+                emissionMap: null, emissionColor: Color.black);
+
+            mats["GardenStoneMat"] = CreateOrUpdateLitMat(urpLit, "GardenStoneMat",
+                baseColor: new Color(0.64f, 0.60f, 0.50f, 1f),
+                albedo: null, normal: null, bumpScale: 1f, metallicGloss: null,
+                metallic: 0.05f, smoothness: 0.28f,
+                emissionMap: null, emissionColor: Color.black);
+
+            mats["GardenBronzeMat"] = CreateOrUpdateLitMat(urpLit, "GardenBronzeMat",
+                baseColor: new Color(0.74f, 0.52f, 0.24f, 1f),
+                albedo: null, normal: null, bumpScale: 1f, metallicGloss: null,
+                metallic: 0.86f, smoothness: 0.68f,
+                emissionMap: null, emissionColor: Color.black);
+
+            mats["GardenWaterMat"] = CreateOrUpdateLitMat(urpLit, "GardenWaterMat",
+                baseColor: new Color(0.30f, 0.74f, 0.84f, 0.92f),
+                albedo: null, normal: null, bumpScale: 1f, metallicGloss: null,
+                metallic: 0.08f, smoothness: 0.92f,
+                emissionMap: null,
+                emissionColor: new Color(0.12f, 0.42f, 0.52f));
+
             return mats;
         }
 
@@ -283,6 +321,7 @@ namespace AeroplaneChess.Editor
             }
             else
             {
+                if (mat.HasProperty("_BumpMap")) mat.SetTexture("_BumpMap", null);
                 mat.DisableKeyword("_NORMALMAP");
             }
 
@@ -295,6 +334,7 @@ namespace AeroplaneChess.Editor
             }
             else
             {
+                if (mat.HasProperty("_MetallicGlossMap")) mat.SetTexture("_MetallicGlossMap", null);
                 if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", metallic);
                 if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", smoothness);
                 mat.DisableKeyword("_METALLICSPECGLOSSMAP");
@@ -364,6 +404,26 @@ namespace AeroplaneChess.Editor
             }
 
             PrefabUtility.SaveAsPrefabAsset(instance, EnvPrefabPath);
+            Object.DestroyImmediate(instance);
+        }
+
+        private static void BuildSceneryPrefab()
+        {
+            var fbx = AssetDatabase.LoadAssetAtPath<GameObject>(SceneryFbxPath);
+            if (fbx == null)
+            {
+                Debug.LogWarning($"[RingRaceBlenderSetup] Sky Garden scenery FBX missing at {SceneryFbxPath}");
+                return;
+            }
+
+            GameObject instance = Object.Instantiate(fbx);
+            instance.name = "SkyGardenScenery";
+            foreach (var col in instance.GetComponentsInChildren<Collider>(true))
+            {
+                Object.DestroyImmediate(col);
+            }
+
+            PrefabUtility.SaveAsPrefabAsset(instance, SceneryPrefabPath);
             Object.DestroyImmediate(instance);
         }
 

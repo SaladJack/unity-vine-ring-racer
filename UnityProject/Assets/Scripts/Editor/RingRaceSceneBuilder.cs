@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.IO;
-using CyberCity.Unity;
 using RingRace.Unity;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -18,7 +17,7 @@ namespace AeroplaneChess.Editor
         private const string UrpAssetPath = "Assets/Settings/UniversalRP.asset";
         private const string Renderer3DAssetPath = "Assets/Settings/Renderer3D.asset";
         private const string VolumeProfilePath = "Assets/Settings/RingRaceVolumeProfile.asset";
-        private const string SkyboxMatPath = "Assets/RealisticAssets/Materials/ShanghaiBundSkybox.mat";
+        private const string SkyboxMatPath = "Assets/Materials/RingRace/SkyGardenSkybox.mat";
 
         [MenuItem("RingRace/Build AntiGravityRingRace Scene")]
         public static void BuildScene()
@@ -35,9 +34,9 @@ namespace AeroplaneChess.Editor
             cam.orthographic = false;
             cam.fieldOfView = 62f;
             cam.nearClipPlane = 0.3f;
-            cam.farClipPlane = 2400f;
+            cam.farClipPlane = 3200f;
             cam.clearFlags = CameraClearFlags.Skybox;
-            cam.backgroundColor = new Color(0.05f, 0.068f, 0.11f, 1f);
+            cam.backgroundColor = new Color(0.42f, 0.74f, 0.88f, 1f);
             camObj.transform.position = new Vector3(0f, -145f, -12f);
 
             var urpCamData = camObj.AddComponent<UniversalAdditionalCameraData>();
@@ -46,49 +45,38 @@ namespace AeroplaneChess.Editor
             urpCamData.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
             camObj.AddComponent<RingChaseCamera>();
 
-            // Realistic twilight/dusk directional key light (low golden-dusk sun angle + soft shadows)
-            var sunObj = new GameObject("Twilight Key Light");
+            var sunObj = new GameObject("Sky Garden Sun");
             var sunLight = sunObj.AddComponent<Light>();
             sunLight.type = LightType.Directional;
-            sunLight.color = new Color(1.0f, 0.85f, 0.70f);
-            sunLight.intensity = 1.65f;
+            sunLight.color = new Color(1.0f, 0.96f, 0.86f);
+            sunLight.intensity = 1.85f;
             sunLight.shadows = LightShadows.Soft;
-            sunLight.shadowStrength = 0.75f;
-            sunObj.transform.rotation = Quaternion.Euler(24f, -42f, 0f);
+            sunLight.shadowStrength = 0.62f;
+            sunObj.transform.rotation = Quaternion.Euler(48f, -28f, 0f);
 
-            // Cool twilight sky fill/rim light for natural depth in shadowed facades & car panels
-            var rimObj = new GameObject("Twilight Sky Rim Light");
+            var rimObj = new GameObject("Sky Garden Fill Light");
             var rimLight = rimObj.AddComponent<Light>();
             rimLight.type = LightType.Directional;
-            rimLight.color = new Color(0.54f, 0.68f, 0.94f);
-            rimLight.intensity = 0.48f;
+            rimLight.color = new Color(0.62f, 0.84f, 0.92f);
+            rimLight.intensity = 0.55f;
             rimLight.shadows = LightShadows.None;
-            rimObj.transform.rotation = Quaternion.Euler(32f, 138f, 0f);
+            rimObj.transform.rotation = Quaternion.Euler(18f, 142f, 0f);
 
-            // Photorealistic Poly Haven 4K HDRI Skybox + Skybox IBL Ambient & Specular Reflections
-            var skyMat = AssetDatabase.LoadAssetAtPath<Material>(SkyboxMatPath);
-            if (skyMat != null)
-            {
-                RenderSettings.skybox = skyMat;
-                RenderSettings.ambientMode = AmbientMode.Skybox;
-                RenderSettings.ambientIntensity = 1.15f;
-                RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
-                RenderSettings.reflectionIntensity = 1.20f;
-                RenderSettings.defaultReflectionResolution = 256;
-            }
-            else
-            {
-                RenderSettings.ambientMode = AmbientMode.Trilight;
-                RenderSettings.ambientSkyColor = new Color(0.24f, 0.30f, 0.42f, 1f);
-                RenderSettings.ambientEquatorColor = new Color(0.16f, 0.19f, 0.24f, 1f);
-                RenderSettings.ambientGroundColor = new Color(0.08f, 0.09f, 0.11f, 1f);
-            }
+            var skyMat = EnsureSkyGardenSkybox();
+            RenderSettings.skybox = skyMat;
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.52f, 0.76f, 0.90f, 1f);
+            RenderSettings.ambientEquatorColor = new Color(0.46f, 0.62f, 0.48f, 1f);
+            RenderSettings.ambientGroundColor = new Color(0.22f, 0.28f, 0.20f, 1f);
+            RenderSettings.ambientIntensity = 1.12f;
+            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
+            RenderSettings.reflectionIntensity = 0.95f;
+            RenderSettings.defaultReflectionResolution = 256;
 
-                        // Realistic twilight atmospheric horizon fog matching Shanghai Bund HDRI horizon
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = new Color(0.062f, 0.078f, 0.118f, 1f);
-            RenderSettings.fogDensity = 0.00045f;
+            RenderSettings.fogColor = new Color(0.62f, 0.82f, 0.88f, 1f);
+            RenderSettings.fogDensity = 0.00028f;
 
             // Global URP Post-Processing Volume (ACES Tonemapping + Natural Bloom + Color Grading + Subtle Vignette)
             var profile = EnsureVolumeProfile();
@@ -98,13 +86,8 @@ namespace AeroplaneChess.Editor
             vol.priority = 1f;
             vol.sharedProfile = profile;
 
-            // Self-bootstrapping RingRace controller
             var controllerObj = new GameObject("RingRaceController", typeof(RingRaceController));
             controllerObj.transform.position = Vector3.zero;
-
-            // GPU-Driven ECS Metropolitan City, Traffic, Overpasses & VAT Crowd controller
-            var cityObj = new GameObject("CyberCityECSController", typeof(CyberCitySimulationBridge));
-            cityObj.transform.position = Vector3.zero;
 
             EditorSceneManager.SaveScene(scene, RingRaceScenePath);
 
@@ -119,7 +102,33 @@ namespace AeroplaneChess.Editor
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log($"[RingRaceSceneBuilder] Configured {Renderer3DAssetPath} (index 1, SSAO) and built photorealistic HDRI PBR {RingRaceScenePath}");
+            Debug.Log($"[RingRaceSceneBuilder] Configured {Renderer3DAssetPath} and built Sky Garden {RingRaceScenePath}");
+        }
+
+        private static Material EnsureSkyGardenSkybox()
+        {
+            Directory.CreateDirectory("Assets/Materials/RingRace");
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(SkyboxMatPath);
+            Shader sky = Shader.Find("Skybox/Procedural");
+            if (sky == null) sky = Shader.Find("Skybox/Cubemap");
+            if (mat == null)
+            {
+                mat = new Material(sky) { name = "SkyGardenSkybox" };
+                AssetDatabase.CreateAsset(mat, SkyboxMatPath);
+            }
+            else
+            {
+                mat.shader = sky;
+            }
+
+            if (mat.HasProperty("_SunSize")) mat.SetFloat("_SunSize", 0.045f);
+            if (mat.HasProperty("_SunSizeConvergence")) mat.SetFloat("_SunSizeConvergence", 6f);
+            if (mat.HasProperty("_AtmosphereThickness")) mat.SetFloat("_AtmosphereThickness", 0.85f);
+            if (mat.HasProperty("_SkyTint")) mat.SetColor("_SkyTint", new Color(0.42f, 0.68f, 0.86f));
+            if (mat.HasProperty("_GroundColor")) mat.SetColor("_GroundColor", new Color(0.55f, 0.74f, 0.78f));
+            if (mat.HasProperty("_Exposure")) mat.SetFloat("_Exposure", 1.35f);
+            EditorUtility.SetDirty(mat);
+            return mat;
         }
 
         private static VolumeProfile EnsureVolumeProfile()
@@ -141,9 +150,9 @@ namespace AeroplaneChess.Editor
                 bloom = profile.Add<Bloom>(true);
             bloom.active = true;
             bloom.threshold.overrideState = true;
-            bloom.threshold.value = 1.10f;
+            bloom.threshold.value = 0.95f;
             bloom.intensity.overrideState = true;
-            bloom.intensity.value = 0.35f;
+            bloom.intensity.value = 0.28f;
             bloom.scatter.overrideState = true;
             bloom.scatter.value = 0.65f;
 
@@ -151,11 +160,11 @@ namespace AeroplaneChess.Editor
                 colorAdj = profile.Add<ColorAdjustments>(true);
             colorAdj.active = true;
             colorAdj.postExposure.overrideState = true;
-            colorAdj.postExposure.value = 0.20f;
+            colorAdj.postExposure.value = 0.12f;
             colorAdj.contrast.overrideState = true;
-            colorAdj.contrast.value = 15f;
+            colorAdj.contrast.value = 10f;
             colorAdj.saturation.overrideState = true;
-            colorAdj.saturation.value = 8f;
+            colorAdj.saturation.value = 14f;
 
             if (!profile.TryGet(out Vignette vig))
                 vig = profile.Add<Vignette>(true);

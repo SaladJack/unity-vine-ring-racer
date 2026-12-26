@@ -134,7 +134,7 @@ namespace RingRace.Unity
                 new Vector2(-36f, -32f), new Vector2(430f, 108f),
                 new Color(0.04f, 0.08f, 0.14f, 0.78f));
 
-            CreateText(topRight.transform, "TitleBadge", "巨环树藤反重力赛", 22, true, new Color(0.35f, 1.0f, 0.65f),
+            CreateText(topRight.transform, "TitleBadge", "空中花园反重力赛", 22, true, new Color(0.35f, 1.0f, 0.65f),
                 new Vector2(20f, -12f), new Vector2(390f, 34f), TextAnchor.MiddleRight);
             _gravityBadgeText = CreateText(topRight.transform, "GravityBadge", "反重力：离心向外 · 0°", 26, true, new Color(0.28f, 0.94f, 1.0f),
                 new Vector2(20f, -52f), new Vector2(390f, 40f), TextAnchor.MiddleRight);
