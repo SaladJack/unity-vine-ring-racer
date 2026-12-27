@@ -22,6 +22,8 @@ namespace RingRace.Unity
         private Vector3 _smoothedForward = Vector3.forward;
         private bool _initialized;
 
+        private Vector3 _chasePosition;
+        private Quaternion _chaseRotation = Quaternion.identity;
         private float _lookYaw;
         private float _lookPitch;
         private bool _looking;
@@ -55,6 +57,8 @@ namespace RingRace.Unity
             _lookYaw = 0f;
             _lookPitch = 0f;
             ApplyCameraPose(1f);
+            _chasePosition = transform.position;
+            _chaseRotation = transform.rotation;
             _initialized = true;
         }
 
@@ -77,6 +81,8 @@ namespace RingRace.Unity
             _smoothedForward = Vector3.Slerp(_smoothedForward, desiredFwd, 1f - Mathf.Exp(-8.5f * dt)).normalized;
 
             ApplyCameraPose(1f - Mathf.Exp(-12.0f * dt));
+            _chasePosition = transform.position;
+            _chaseRotation = transform.rotation;
             ApplyLookOrbit();
 
             if (_cam != null)
@@ -185,11 +191,18 @@ namespace RingRace.Unity
         private void ApplyLookOrbit()
         {
             if (Target == null) return;
-            if (Mathf.Abs(_lookYaw) < 0.01f && Mathf.Abs(_lookPitch) < 0.01f) return;
+            if (Mathf.Abs(_lookYaw) < 0.01f && Mathf.Abs(_lookPitch) < 0.01f)
+            {
+                transform.position = _chasePosition;
+                transform.rotation = _chaseRotation;
+                return;
+            }
 
             Vector3 up = _smoothedUp.sqrMagnitude > 1e-6f ? _smoothedUp.normalized : Vector3.up;
             Vector3 pivot = Target.transform.position + up * 1.15f;
-            Vector3 fromPivot = transform.position - pivot;
+            // Orbit from this frame's chase pose. Using the already-orbited transform
+            // would apply the look angle again every frame and swing the camera off the car.
+            Vector3 fromPivot = _chasePosition - pivot;
             if (fromPivot.sqrMagnitude < 1e-4f) return;
 
             Vector3 right = Vector3.Cross(up, _smoothedForward);
@@ -237,12 +250,14 @@ namespace RingRace.Unity
             Vector3 desiredPos = Target.transform.position - _smoothedForward * FollowDistance + _smoothedUp * FollowHeight;
             Vector3 lookTarget = Target.transform.position + _smoothedForward * LookAheadDist + _smoothedUp * 2.4f;
 
-            transform.position = blend >= 0.999f ? desiredPos : Vector3.Lerp(transform.position, desiredPos, blend);
+            Vector3 fromPos = _chasePosition.sqrMagnitude > 1e-6f ? _chasePosition : transform.position;
+            transform.position = blend >= 0.999f ? desiredPos : Vector3.Lerp(fromPos, desiredPos, blend);
             Vector3 lookDir = (lookTarget - transform.position).normalized;
             if (lookDir.sqrMagnitude > 1e-6f)
             {
                 Quaternion desiredRot = Quaternion.LookRotation(lookDir, _smoothedUp);
-                transform.rotation = blend >= 0.999f ? desiredRot : Quaternion.Slerp(transform.rotation, desiredRot, blend);
+                Quaternion fromRot = _chaseRotation;
+                transform.rotation = blend >= 0.999f ? desiredRot : Quaternion.Slerp(fromRot, desiredRot, blend);
             }
         }
     }
