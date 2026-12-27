@@ -24,7 +24,6 @@ namespace RingRace.Unity
 
         private float _lookYaw;
         private float _lookPitch;
-        private float _idleLookTime;
         private bool _looking;
         private int _lookPointerId = int.MinValue;
         private Vector2 _lookStart;
@@ -35,13 +34,13 @@ namespace RingRace.Unity
         private const float FollowDistance = 8.4f;
         private const float FollowHeight = 3.3f;
         private const float LookAheadDist = 17.5f;
-        private const float LookYawSensitivity = 0.18f;
-        private const float LookPitchSensitivity = 0.12f;
-        private const float MaxLookYaw = 150f;
-        private const float MinLookPitch = -16f;
-        private const float MaxLookPitch = 28f;
+        private const float LookYawSensitivity = 0.16f;
+        private const float LookPitchSensitivity = 0.08f;
+        private const float MaxLookYaw = 140f;
+        private const float MinLookPitch = -8f;
+        private const float MaxLookPitch = 18f;
         private const float LookDragThreshold = 6f;
-        private const float LookReturnDelay = 0.45f;
+        private const float MinCameraHeight = 1.8f;
 
         private void Awake()
         {
@@ -94,7 +93,8 @@ namespace RingRace.Unity
             bool held = false;
 
             var mouse = Mouse.current;
-            if (mouse != null && (mouse.leftButton.isPressed || mouse.rightButton.isPressed))
+            bool mouseHeld = mouse != null && (mouse.leftButton.isPressed || mouse.rightButton.isPressed);
+            if (mouseHeld)
             {
                 int mouseId = -1;
                 if (!_looking && (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame))
@@ -118,6 +118,11 @@ namespace RingRace.Unity
                     }
                     if (_lookDragArmed) delta = mouse.delta.ReadValue();
                 }
+            }
+            else if (_lookPointerId < 0)
+            {
+                _looking = false;
+                _lookDragArmed = false;
             }
 
             var touchscreen = Touchscreen.current;
@@ -152,7 +157,6 @@ namespace RingRace.Unity
             {
                 _lookYaw = Mathf.Clamp(_lookYaw + delta.x * LookYawSensitivity, -MaxLookYaw, MaxLookYaw);
                 _lookPitch = Mathf.Clamp(_lookPitch - delta.y * LookPitchSensitivity, MinLookPitch, MaxLookPitch);
-                _idleLookTime = 0f;
                 return;
             }
 
@@ -163,15 +167,11 @@ namespace RingRace.Unity
                 _lookDragArmed = false;
             }
 
-            _idleLookTime += dt;
-            if (_idleLookTime >= LookReturnDelay)
-            {
-                float blend = 1f - Mathf.Exp(-3.2f * dt);
-                _lookYaw = Mathf.Lerp(_lookYaw, 0f, blend);
-                _lookPitch = Mathf.Lerp(_lookPitch, 0f, blend);
-                if (Mathf.Abs(_lookYaw) < 0.05f) _lookYaw = 0f;
-                if (Mathf.Abs(_lookPitch) < 0.05f) _lookPitch = 0f;
-            }
+            float blend = 1f - Mathf.Exp(-5.5f * dt);
+            _lookYaw = Mathf.Lerp(_lookYaw, 0f, blend);
+            _lookPitch = Mathf.Lerp(_lookPitch, 0f, blend);
+            if (Mathf.Abs(_lookYaw) < 0.05f) _lookYaw = 0f;
+            if (Mathf.Abs(_lookPitch) < 0.05f) _lookPitch = 0f;
         }
 
         private static bool IsPointerOverUi(int pointerId)
@@ -197,7 +197,13 @@ namespace RingRace.Unity
             right.Normalize();
 
             Quaternion orbit = Quaternion.AngleAxis(_lookYaw, up) * Quaternion.AngleAxis(_lookPitch, right);
-            transform.position = pivot + orbit * fromPivot;
+            Vector3 orbitPos = pivot + orbit * fromPivot;
+            float height = Vector3.Dot(orbitPos - Target.transform.position, up);
+            if (height < MinCameraHeight)
+            {
+                orbitPos += up * (MinCameraHeight - height);
+            }
+            transform.position = orbitPos;
             Vector3 lookDir = (pivot + up * 0.4f) - transform.position;
             if (lookDir.sqrMagnitude > 1e-6f)
             {

@@ -448,8 +448,8 @@ namespace RingRace.Unity
             if (_controlsHintText != null)
             {
                 _controlsHintText.text = enabled
-                    ? "AI 托管自动跑图中 · 按 T 或点击上方按钮切回手动 · R 复位赛道"
-                    : "WASD / 方向键 驾驶 · Space / Shift 氮气加速 · R 复位赛道 · T 开启 AI 托管";
+                    ? "AI 托管自动跑图中 · 拖动画面转动镜头 · 按 T 或点击上方按钮切回手动 · R 复位赛道"
+                    : "WASD / 方向键 驾驶 · 拖动画面转动镜头 · Space / Shift 氮气加速 · R 复位赛道 · T 开启 AI 托管";
             }
         }
 
