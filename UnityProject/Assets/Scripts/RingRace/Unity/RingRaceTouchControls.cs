@@ -165,15 +165,9 @@ namespace RingRace.Unity
                 return;
             }
 
-            float halfW = Mathf.Max(1f, _rect.rect.width * 0.5f);
-            float normalized = Mathf.Clamp(localPoint.x / halfW, -1f, 1f);
-
-            // Responsive curve: slight deadzone in the seam, fast ramp to full lock on outer 65%
-            float abs = Mathf.Abs(normalized);
-            float mapped = abs < 0.06f
-                ? 0f
-                : Mathf.Sign(normalized) * Mathf.Clamp01((abs - 0.06f) / 0.55f);
-
+            // Local X is pivot-relative. The pad pivot is the bottom-left corner, so the
+            // left half is only negative after subtracting the rect center.
+            float mapped = SteeringPadMath.Normalize(localPoint.x, _rect.rect.center.x, _rect.rect.width * 0.5f);
             SetSteer(mapped);
         }
 

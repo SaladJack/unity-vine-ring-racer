@@ -176,7 +176,7 @@ namespace RingRace.Unity
                 new Color(0.04f, 0.08f, 0.14f, 0.68f));
 
             _controlsHintText = CreateText(_controlsHintPanel.transform, "ControlsHintText",
-                "WASD / 方向键 驾驶 · Space / Shift 氮气加速 · R 复位赛道 · T 切换 AI 托管",
+                "WASD / 方向键 驾驶 · 拖动画面转动镜头 · Space / Shift 氮气加速 · R 复位赛道 · T 切换 AI 托管",
                 22, false, new Color(0.86f, 0.93f, 0.98f),
                 new Vector2(16f, -8f), new Vector2(868f, 36f), TextAnchor.MiddleCenter);
 

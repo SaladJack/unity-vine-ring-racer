@@ -73,8 +73,9 @@ namespace RingRace.Core
         public const float RivalAlongsideT = 0.0045f;
         public const float CarHalfWidth = 1.25f;
         public const float OvertakeGap = 3.3f;
-        public const float SteerGain = 0.46f;
-        public const float SteerDamping = 0.075f;
+        public const float SteerGain = 0.42f;
+        public const float SteerIntegral = 0.10f;
+        public const float SteerDamping = 0.14f;
         public const float SharpTurnDegrees = 24f;
         public const float CruiseThrottleAfterFinish = 0.62f;
 
@@ -83,9 +84,12 @@ namespace RingRace.Core
 
         public AutopilotCommand LastCommand { get; private set; }
 
+        private readonly SteerPid _steerPid = new SteerPid(SteerGain, SteerIntegral, SteerDamping);
+
         public void SetEnabled(bool enabled)
         {
             Enabled = enabled;
+            _steerPid.Reset();
             if (!enabled) LastCommand = AutopilotCommand.Idle;
         }
 
@@ -118,7 +122,7 @@ namespace RingRace.Core
             return total;
         }
 
-        public AutopilotCommand Compute(VineRingSpline spline, in AutopilotObservation obs)
+        public AutopilotCommand Compute(VineRingSpline spline, in AutopilotObservation obs, float dt = 0.02f)
         {
             float halfLimit = Mathf.Max(1f, obs.TrackWidth * 0.5f - 1.15f - 0.35f);
             float targetLane = DefaultLane;
@@ -197,10 +201,14 @@ namespace RingRace.Core
 
             targetLane = Mathf.Clamp(targetLane, -halfLimit, halfLimit);
 
-            // 3) PD steering toward the target lane.
+            // 3) PID steering toward the target lane. Lateral velocity is the damping term.
             float laneErr = targetLane - obs.LateralOffset;
-            float steer = Mathf.Clamp(laneErr * SteerGain - obs.LateralVelocity * SteerDamping, -1f, 1f);
-            if (Mathf.Abs(laneErr) < 0.08f && Mathf.Abs(obs.LateralVelocity) < 0.4f) steer = 0f;
+            float steer = _steerPid.Step(laneErr, obs.LateralVelocity, Mathf.Max(0.001f, dt));
+            if (Mathf.Abs(laneErr) < 0.08f && Mathf.Abs(obs.LateralVelocity) < 0.4f)
+            {
+                steer = 0f;
+                _steerPid.Reset();
+            }
 
             // 4) Throttle: full ahead; ease slightly in very sharp bends at high speed; cruise after finish.
             float lookaheadT = Mathf.Clamp(Mathf.Max(obs.ForwardSpeed, 20f) * 1.1f / Mathf.Max(1f, obs.TrackLength), 0.02f, 0.08f);
