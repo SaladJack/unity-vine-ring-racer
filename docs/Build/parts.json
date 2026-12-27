@@ -1,0 +1,17 @@
+{
+  "dataSize": 145959579,
+  "parts": [
+    {
+      "name": "WebGL.data.part0",
+      "size": 50331648
+    },
+    {
+      "name": "WebGL.data.part1",
+      "size": 50331648
+    },
+    {
+      "name": "WebGL.data.part2",
+      "size": 45296283
+    }
+  ]
+}
