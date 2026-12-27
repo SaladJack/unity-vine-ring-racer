@@ -37,6 +37,14 @@
 
 解压后双击 `VineRingRacer.exe`。启动后进入反重力赛车，可用 HUD 上的 **切换飞行棋** 进入 2D 飞行棋。
 
+## 网页版 / Web build
+
+版本 **1.0** 的网页版放在 `docs/`，可用浏览器直接打开：
+
+- 游玩地址：https://saladjack.github.io/unity-vine-ring-racer/
+
+启动后进入反重力赛车。网页版需要支持 WebGL 2 的桌面浏览器。
+
 ## 打开工程 / Open
 
 1. 在 Unity Hub 中 **Add → Add project from disk**，选择 `UnityProject/` 目录（需使用 Unity `6000.7.1f1`）。
