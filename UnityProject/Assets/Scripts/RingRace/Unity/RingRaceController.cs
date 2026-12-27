@@ -115,6 +115,16 @@ namespace RingRace.Unity
 
         public void ToggleAutopilot() => SetAutopilot(!Autopilot.Enabled);
 
+        private bool HasManualTakeover()
+        {
+            if (Hud?.TouchInput != null && Hud.TouchInput.HasManualDrivingInput) return true;
+
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb == null) return false;
+            return kb.aKey.isPressed || kb.dKey.isPressed || kb.leftArrowKey.isPressed || kb.rightArrowKey.isPressed
+                || kb.wKey.isPressed || kb.sKey.isPressed || kb.upArrowKey.isPressed || kb.downArrowKey.isPressed;
+        }
+
         private void FixedUpdate()
         {
             if (!_isBootstrapped || Tracker == null) return;
@@ -128,7 +138,7 @@ namespace RingRace.Unity
 
             if (PlayerRacer != null)
             {
-                if (Autopilot.Enabled && Hud?.TouchInput != null && Hud.TouchInput.HasManualDrivingInput)
+                if (Autopilot.Enabled && HasManualTakeover())
                 {
                     SetAutopilot(false);
                 }

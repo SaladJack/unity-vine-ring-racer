@@ -1,5 +1,5 @@
 {
-  "dataSize": 145959579,
+  "dataSize": 145678175,
   "parts": [
     {
       "name": "WebGL.data.part0",
@@ -11,7 +11,7 @@
     },
     {
       "name": "WebGL.data.part2",
-      "size": 45296283
+      "size": 45014879
     }
   ]
 }

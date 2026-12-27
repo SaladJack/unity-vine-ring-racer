@@ -317,7 +317,7 @@ namespace AeroplaneChess.Tests
                     TrackWidth = spline.TrackWidth, TrackLength = spline.TotalLength, RaceFinished = me.IsFinished,
                     Pads = pads, Rivals = rivals,
                 };
-                var cmd = ap.Compute(spline, obs);
+                var cmd = ap.Compute(spline, obs, dt);
 
                 padTimer = Mathf.Max(0f, padTimer - dt);
                 bool nitroActive = cmd.Boost && nitro > 2f;
@@ -466,6 +466,39 @@ namespace AeroplaneChess.Tests
             Assert.IsFalse(input.HasManualDrivingInput);
             Assert.AreEqual(0f, input.ComputeTouchSteer(), 1e-4f);
             Assert.AreEqual(0f, input.ComputeTouchThrottle(), 1e-4f);
+        }
+
+        [Test]
+        public void SteeringPad_LeftHalfSteersLeft_EvenWhenPivotIsBottomLeft()
+        {
+            // Bottom-left pivot: local X is 0 on the left edge and width on the right edge.
+            const float width = 420f;
+            float left = SteeringPadMath.Normalize(width * 0.18f, width * 0.5f, width * 0.5f);
+            float right = SteeringPadMath.Normalize(width * 0.82f, width * 0.5f, width * 0.5f);
+            float center = SteeringPadMath.Normalize(width * 0.5f, width * 0.5f, width * 0.5f);
+
+            Assert.Less(left, -0.5f, "Pressing the left half must steer left");
+            Assert.Greater(right, 0.5f, "Pressing the right half must steer right");
+            Assert.AreEqual(0f, center, 1e-4f);
+        }
+
+        [Test]
+        public void SteerPid_TurnsTowardError_AndIntegralCorrectsAHeldBias()
+        {
+            var pid = new SteerPid(0.42f, 0.20f, 0.05f);
+            float first = pid.Step(1.0f, 0f, 0.02f);
+            Assert.Greater(first, 0.2f);
+
+            float later = first;
+            for (int i = 0; i < 40; i++)
+            {
+                later = pid.Step(1.0f, 0f, 0.02f);
+            }
+            Assert.Greater(later, first, "Integral term should keep correcting a held lane error");
+            Assert.LessOrEqual(later, 1f);
+
+            float damped = pid.Step(1.0f, 4.0f, 0.02f);
+            Assert.Less(damped, later, "Yaw-rate damping should reduce steer while the car is already turning");
         }
     }
 }

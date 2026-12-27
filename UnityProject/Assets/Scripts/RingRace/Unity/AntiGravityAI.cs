@@ -17,11 +17,10 @@ namespace RingRace.Unity
         private IReadOnlyList<BoostPadInfo> _boostPads;
         private IReadOnlyList<AntiGravityRacer> _allRacers;
         private float _preferredLane;
-        private float _phase;
-        private float _time;
         private bool _takeShortcut0;
         private bool _takeShortcut1;
         private int _lastLap = -1;
+        private readonly SteerPid _steerPid = new SteerPid(1.85f, 0.42f, 0.48f);
 
         public AntiGravityRacer Racer => _racer;
         public bool TakingShortcut0 => _takeShortcut0;
@@ -42,7 +41,6 @@ namespace RingRace.Unity
             _boostPads = boostPads;
             _allRacers = allRacers;
             _preferredLane = preferredLane;
-            _phase = phase;
             _takeShortcut0 = initialShortcut0;
             _takeShortcut1 = initialShortcut1;
             _racer.UseExternalControl = true;
@@ -51,7 +49,6 @@ namespace RingRace.Unity
         public void StepAI(float dt, int currentLap = 1, bool isPlayerAutopilot = false)
         {
             if (_racer == null || _graph == null) return;
-            _time += dt;
 
             // Vary fork choice across laps so player autopilot showcases both shortcuts & main routes
             if (currentLap != _lastLap)
@@ -73,7 +70,12 @@ namespace RingRace.Unity
                 : Vector3.forward;
             float yawErr = Mathf.Atan2(localDir.x, Mathf.Max(0.15f, localDir.z));
             float localYawRate = _racer.Body != null ? Vector3.Dot(_racer.Body.angularVelocity, _racer.transform.up) : 0f;
-            float steer = Mathf.Clamp(yawErr * 2.55f - localYawRate * 0.30f, -1f, 1f);
+            float steer = _steerPid.Step(yawErr, localYawRate, Mathf.Max(0.001f, dt));
+            if (Mathf.Abs(yawErr) < 0.025f && Mathf.Abs(localYawRate) < 0.15f)
+            {
+                steer = 0f;
+                _steerPid.Reset();
+            }
 
             // Curvature & zone-aware speed control (realistic throttle/braking before tight bends & loop entries)
             float curvDeg = AutopilotController.EstimateCurvatureDegrees(_graph.MainSpline, _racer.CurrentT, 0.040f);
@@ -232,7 +234,7 @@ namespace RingRace.Unity
             }
 
             // 6. Standard main-ring racing line + boost pad seeking + gentle rival avoidance
-            float targetLat = Mathf.Clamp(_preferredLane + Mathf.Sin(_time * 0.45f + _phase) * 0.8f, -3.5f, 3.5f);
+            float targetLat = Mathf.Clamp(_preferredLane, -3.5f, 3.5f);
             if (!inAlignmentZone && _boostPads != null)
             {
                 float bestAhead = 0.045f;
